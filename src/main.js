@@ -15,6 +15,29 @@ R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shado
 const cam = new THREE.PerspectiveCamera(42, 1, 0.05, 400);
 const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
 
+/* ---------- langues : ?lang=id ou ?lang=fr, sinon celle de l'appareil ---------- */
+const TX = {
+  fr: { title: 'Kost 72 chambres en 3D', h1: 'Kost, 72 chambres', tap: 'Touche une chambre pour y entrer', land: 'terrain', levels: '3 niveaux', each: '24 ch. chacun', rent: '2 jt / mois', perroom: 'par chambre', full: 'par mois, plein', load: 'Construction des 72 chambres…',
+    viewensemble: 'Ensemble', viewrue: 'Rue', viewcour: 'Cour', viewcoursive: 'Coursive', viewpasserelle: 'Pont', viewmaquette: 'Maquette', viewsalon: 'Salon', viewcuisine: 'Cuisine', viewmezzanine: 'Lit', vieweau: 'Eau', viewlinge: 'Linge',
+    'cut-1': 'Entier', cut2: '2e', cut1: '1er', cut0: 'RDC', half0: 'Entière', half1: 'Bas seul', enter: 'Entrer', back: 'Sortir', night: 'Nuit',
+    room: 'Chambre', floors: ['RDC', '1er étage', '2e étage'], side: ['aile gauche', 'aile droite'], mezz: 'mezzanine', canvas: 'Maquette 3D du kost, à faire tourner au doigt ou à la souris', groups: ['Points de vue', 'Pièces', 'Couper le bâtiment à un étage', 'Couper la chambre'] },
+  id: { title: 'Kost 72 kamar dalam 3D', h1: 'Kost 72 kamar', tap: 'Sentuh kamar untuk masuk', land: 'luas lahan', levels: '3 lantai', each: '24 per lantai', rent: '2 jt / bln', perroom: 'per kamar', full: 'per bln, penuh', load: 'Membangun 72 kamar…',
+    viewensemble: 'Semua', viewrue: 'Jalan', viewcour: 'Lorong', viewcoursive: 'Selasar', viewpasserelle: 'Jembatan', viewmaquette: 'Maket', viewsalon: 'R. tamu', viewcuisine: 'Dapur', viewmezzanine: 'Kasur', vieweau: 'Toilet', viewlinge: 'Jemuran',
+    'cut-1': 'Utuh', cut2: 'Lt. 3', cut1: 'Lt. 2', cut0: 'Lt. 1', half0: 'Utuh', half1: 'Bawah saja', enter: 'Masuk', back: 'Keluar', night: 'Malam',
+    room: 'Kamar', floors: ['Lantai 1', 'Lantai 2', 'Lantai 3'], side: ['sisi kiri', 'sisi kanan'], mezz: 'mezanin', canvas: 'Maket 3D kost, putar dengan jari atau mouse', groups: ['Sudut pandang', 'Ruangan', 'Potong bangunan per lantai', 'Potong kamar'] },
+};
+const asked = new URLSearchParams(location.search).get('lang');
+let lang = TX[asked] ? asked : /^(id|ms)/i.test(navigator.language) ? 'id' : 'fr';
+function setLang(l) {
+  lang = l; const t = TX[l]; document.documentElement.lang = l; document.title = t.title;
+  $$('[data-t]').forEach((e) => (e.textContent = t[e.dataset.t]));
+  $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l));
+  $$('#dock [role=group]').forEach((g, i) => g.setAttribute('aria-label', t.groups[i]));
+  $('#night').setAttribute('aria-label', t.night); canvas.setAttribute('aria-label', t.canvas);
+}
+setLang(lang);
+$$('[data-lang]').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); const u = new URL(location.href); u.searchParams.set('lang', lang); try { history.replaceState(null, '', u); } catch {} ui(); layout(); }));
+
 /* ---------- ciel ---------- */
 const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, uniforms: { uNight: U.uNight },
@@ -112,7 +135,6 @@ function setCut(f) { cut = f; planeTo = f < 0 ? 15 : f * H + 1.5; U.uOpen.value 
 function setNight(n) { night = n; nightTo = n; document.documentElement.classList.toggle('night', !!n); ui(); wake(); }
 
 /* ---------- interface ---------- */
-const FL = ['RDC', '1er étage', '2e étage'];
 const roomNo = (s) => (s.f + 1) * 100 + (s.s < 0 ? 0 : N) + s.i + 1;
 function ui() {
   document.body.dataset.mode = mode;
@@ -120,7 +142,7 @@ function ui() {
   $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.cut === cut));
   $$('[data-half]').forEach((b) => b.setAttribute('aria-pressed', !!+b.dataset.half === half));
   $('#night').setAttribute('aria-pressed', !!night);
-  $('#rname').textContent = `Chambre ${roomNo(sel)}`; $('#rwhere').textContent = `${FL[sel.f]}, aile ${sel.s < 0 ? 'gauche' : 'droite'} · 3,5 × 5,5 m + mezzanine`;
+  $('#rname').textContent = `${TX[lang].room} ${roomNo(sel)}`; $('#rwhere').textContent = `${TX[lang].floors[sel.f]}, ${TX[lang].side[+(sel.s > 0)]} · 3,5 × 5,5 m + ${TX[lang].mezz}`;
 }
 $$('[data-view]').forEach((b) => (b.onclick = () => { const k = b.dataset.view; if (V[k].look && !V[k].room && cut >= 0) { cut = -1; planeTo = 15; U.uOpen.value = 99; } if (k === 'ensemble' && cut >= 0) return setCut(-1); if (V[k].look && V[k].room && half) setHalf(false); go(k); }));
 const setHalf = (h) => { half = h; planeRTo = h ? 2.12 : 6; if (h && V[view].look) go('maquette'); ui(); wake(); };

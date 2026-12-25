@@ -16,15 +16,17 @@ body{font:500 15px/1.3 Barlow,system-ui,sans-serif;color:var(--ink);-webkit-user
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;min-height:44px}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-#top{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);max-width:calc(100% - 20px);padding:11px 15px 12px;pointer-events:none;background:var(--panel);border-radius:16px;box-shadow:0 4px 18px rgb(20 30 40/.16);transition:background .3s}
+#top{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);max-width:calc(100% - 124px);padding:11px 15px 12px;pointer-events:none;background:var(--panel);border-radius:16px;box-shadow:0 4px 18px rgb(20 30 40/.16);transition:background .3s}
 h1,#rname{font:600 29px/.95 "Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
 #top p{margin-top:4px;font-size:14.5px;color:var(--soft)}
+#lang{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 10px);display:flex;padding:2px;background:var(--panel);border-radius:15px;box-shadow:0 4px 18px rgb(20 30 40/.16);transition:background .3s}
+#lang button{width:46px;border-radius:13px;color:var(--soft);font-size:15px}#lang button[aria-pressed=true]{background:var(--well);color:var(--ink);font-weight:600}
 #top>div{transition:opacity .2s}
 [data-mode=kost] #rt,[data-mode=room] #kt,[data-mode=kost] .r,[data-mode=room] .k{display:none!important}
-#dock{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom)*.6 + 10px);background:var(--panel);border-radius:20px;padding:10px;transition:background .3s;display:grid;gap:8px;box-shadow:0 8px 30px rgb(20 30 40/.22)}
-.facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;padding:4px 6px 2px}
-.facts b{display:block;font:600 21px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
-.facts span{font-size:12.5px;color:var(--soft)}
+#dock{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom)*.6 + 10px);background:var(--panel);border-radius:20px;padding:10px;transition:background .3s;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-shadow:0 8px 30px rgb(20 30 40/.22)}
+.facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;column-gap:9px;padding:4px 6px 2px}
+.facts b{display:block;font:600 19px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.facts span{font-size:12.5px;white-space:nowrap;color:var(--soft)}
 .views{display:flex;gap:2px;justify-content:space-between}
 .views button{flex:1 1 auto;padding:0 6px;border-radius:12px;font-size:15px;color:var(--soft);transition:background .18s,color .18s;white-space:nowrap}
 .views button[aria-pressed=true]{background:var(--sun);color:#1b1d1f;font-weight:600}
@@ -40,12 +42,14 @@ button:active{transform:scale(.97)}
 .night #veil{background:#14161d}#veil.on{opacity:1}
 #load{opacity:1;display:grid;place-items:center;background:#a9c8e0;text-align:center;padding:24px;transition:opacity .5s}#load.off{opacity:0}
 #load p{font:600 22px "Barlow Condensed",sans-serif;color:#14202a}
+@media(max-width:385px){.views{gap:0}.views button{padding:0 5px;font-size:14.5px}}
 @media(hover:hover){.views button:not([aria-pressed=true]):hover,.sq:not([aria-pressed=true]):hover{background:var(--line)}}
 @media(min-width:900px){
- #top{left:32px;top:32px;width:340px;padding:20px}h1,#rname{font-size:44px}#top p{font-size:16px;margin-top:8px}
- #dock{left:32px;right:auto;bottom:32px;width:340px;padding:14px;gap:12px}
+ #top{left:32px;top:32px;width:364px;padding:20px}h1,#rname{font-size:44px}#top p{font-size:16px;margin-top:8px}
+ #lang{right:32px;top:32px}
+ #dock{left:32px;right:auto;bottom:32px;width:364px;padding:14px;gap:12px}
  .facts{grid-template-columns:1fr 1fr;gap:14px 10px;padding:6px 6px 4px}.facts b{font-size:30px}.facts span{font-size:14px}
- .views{gap:0}.views button{padding:0 7px;font-size:14.5px}
+ .views{gap:0}.views button{padding:0 6px;font-size:14.5px}
  .row{flex-wrap:wrap}.act{flex:1;min-height:48px}.seg{flex:1 0 100%}
  
 }
@@ -56,23 +60,24 @@ button:active{transform:scale(.97)}
 <body data-mode="kost">
 <canvas id="c" aria-label="Maquette 3D du kost, à faire tourner au doigt ou à la souris"></canvas>
 <header id="top">
-  <div id="kt"><h1>Kost, 72 chambres</h1><p>Touche une chambre pour y entrer</p></div>
+  <div id="kt"><h1 data-t="h1">Kost, 72 chambres</h1><p data-t="tap">Touche une chambre pour y entrer</p></div>
   <div id="rt"><h2 id="rname"></h2><p id="rwhere"></p></div>
 </header>
+<div id="lang" role="group" aria-label="Langue / Bahasa"><button data-lang="fr" lang="fr">FR</button><button data-lang="id" lang="id">ID</button></div>
 <div id="dock">
   <div class="facts k">
-    <div><b>20 × 50 m</b><span>terrain</span></div><div><b>3 niveaux</b><span>24 ch. chacun</span></div><div><b>2 jt / mois</b><span>par chambre</span></div><div><b>144 jt</b><span>par mois, plein</span></div>
+    <div><b>20 × 50 m</b><span data-t="land">terrain</span></div><div><b data-t="levels">3 niveaux</b><span data-t="each">24 ch. chacun</span></div><div><b data-t="rent">2 jt / mois</b><span data-t="perroom">par chambre</span></div><div><b>144 jt</b><span data-t="full">par mois, plein</span></div>
   </div>
-  <div class="views k" role="group" aria-label="Points de vue"><button data-view="ensemble">Ensemble</button><button data-view="rue">Rue</button><button data-view="cour">Cour</button><button data-view="coursive">Coursive</button><button data-view="passerelle">Pont</button></div>
-  <div class="views r" role="group" aria-label="Pièces"><button data-view="maquette">Maquette</button><button data-view="salon">Salon</button><button data-view="cuisine">Cuisine</button><button data-view="mezzanine">Lit</button><button data-view="eau">Eau</button><button data-view="linge">Linge</button></div>
+  <div class="views k" role="group" aria-label="Points de vue"><button data-view="ensemble" data-t="viewensemble">Ensemble</button><button data-view="rue" data-t="viewrue">Rue</button><button data-view="cour" data-t="viewcour">Cour</button><button data-view="coursive" data-t="viewcoursive">Coursive</button><button data-view="passerelle" data-t="viewpasserelle">Pont</button></div>
+  <div class="views r" role="group" aria-label="Pièces"><button data-view="maquette" data-t="viewmaquette">Maquette</button><button data-view="salon" data-t="viewsalon">Salon</button><button data-view="cuisine" data-t="viewcuisine">Cuisine</button><button data-view="mezzanine" data-t="viewmezzanine">Lit</button><button data-view="eau" data-t="vieweau">Eau</button><button data-view="linge" data-t="viewlinge">Linge</button></div>
   <div class="row">
-    <div class="seg k" role="group" aria-label="Couper le bâtiment à un étage"><button data-cut="-1">Entier</button><button data-cut="2">2e</button><button data-cut="1">1er</button><button data-cut="0">RDC</button></div>
-    <div class="seg r" role="group" aria-label="Couper la chambre"><button data-half="0">Entière</button><button data-half="1">Bas seul</button></div>
+    <div class="seg k" role="group" aria-label="Couper le bâtiment à un étage"><button data-cut="-1" data-t="cut-1">Entier</button><button data-cut="2" data-t="cut2">2e</button><button data-cut="1" data-t="cut1">1er</button><button data-cut="0" data-t="cut0">RDC</button></div>
+    <div class="seg r" role="group" aria-label="Couper la chambre"><button data-half="0" data-t="half0">Entière</button><button data-half="1" data-t="half1">Bas seul</button></div>
     <button class="sq" id="night" aria-label="Nuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button>
-    <button class="act k" id="enter">Entrer</button><button class="act r" id="back">Sortir</button>
+    <button class="act k" id="enter" data-t="enter">Entrer</button><button class="act r" id="back" data-t="back">Sortir</button>
   </div>
 </div>
-<div id="veil"></div><div id="load"><p>Construction des 72 chambres…</p></div>
+<div id="veil"></div><div id="load"><p data-t="load">Construction des 72 chambres…</p></div>
 <script type="module">/*APP*/</script>
 </body>
 </html>

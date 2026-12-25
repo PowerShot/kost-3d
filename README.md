@@ -6,3 +6,5 @@ Un seul fichier autonome : `docs/index.html` (three.js, polices et textures comp
 - `npm install && node build.mjs` : reconstruit `docs/index.html`
 - `src/build.js` : bâtiment et chambre ; `src/kit.js` : matières et ombres ; `src/main.js` : vues et interface
 - `node shots.mjs <url> <dossier> 390x844` : captures ; `node tap.mjs <url> <profil>` : essai des appuis
+
+Langues : français et indonésien (table `TX` dans `src/main.js`), bouton FR / ID, ou `?lang=id` / `?lang=fr` ; sans paramètre, langue de l'appareil (indonésien ou malais → ID, sinon FR).
