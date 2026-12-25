@@ -1,0 +1,178 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { materials, volumeAO, U } from './kit.js';
+import { kost, room, H, W, N } from './build.js';
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = $('#c');
+let R;
+try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('#load').innerHTML = '<p>La 3D (WebGL) est désactivée dans ce navigateur. Ouvre la page dans Safari ou Chrome.</p>'; throw e; }
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.localClippingEnabled = true;
+
+const cam = new THREE.PerspectiveCamera(42, 1, 0.05, 400);
+const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+
+/* ---------- ciel ---------- */
+const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, uniforms: { uNight: U.uNight },
+  vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: `varying vec3 d; uniform float uNight;
+    float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
+    void main(){ vec3 q=normalize(d); float y=max(q.y,0.);
+      vec3 day=mix(vec3(.56,.72,.84),vec3(.10,.29,.62),pow(y,.6));
+      float c=smoothstep(.44,.72,fb(q.xz/(y+.16)*1.1))*smoothstep(.02,.22,y); day=mix(day,vec3(1.),c*.85);
+      vec3 ni=mix(vec3(.20,.17,.24),vec3(.018,.032,.085),pow(y,.45)); ni=mix(ni,vec3(.10,.10,.16),c*.5);
+      gl_FragColor=vec4(mix(day,ni,uNight),1.);
+      #include <colorspace_fragment>
+    }`,
+}));
+sky.material.toneMapped = false;
+
+/* ---------- scènes ---------- */
+const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 15), planeR = new THREE.Plane(new THREE.Vector3(0, -1, 0), 6);
+const S = new THREE.Scene(), I = new THREE.Scene(); S.add(sky); S.fog = new THREE.Fog(0xcfe0ea, 75, 170); I.background = new THREE.Color('#cfd3d3'); const bgOut = I.background;
+const sun = new THREE.DirectionalLight(0xfff0d8, 3.4), hemi = new THREE.HemisphereLight(0xd3dfea, 0x9c917e, 1.25);
+sun.position.set(16, 38, 27); sun.target.position.set(0, 0, -18); sun.castShadow = true;
+{ const c = sun.shadow.camera; c.left = -36; c.right = 36; c.top = 36; c.bottom = -36; c.near = 1; c.far = 110; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2; }
+S.add(sun, sun.target, hemi);
+const key = new THREE.DirectionalLight(0xfff3e2, 2.1), fill = new THREE.HemisphereLight(0xffffff, 0xb9a88f, 1.55);
+key.position.set(2.6, 8, 6.2); key.castShadow = true; { const c = key.shadow.camera; c.left = c.bottom = -4.6; c.right = c.top = 4.6; c.near = 1; c.far = 18; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = 0.012; key.shadow.bias = -0.0004; key.shadow.radius = 4; }
+const p1 = new THREE.PointLight(0xffd9a8, 5, 7, 2), p2 = new THREE.PointLight(0xffe6c4, 2.6, 4.5, 2), p3 = new THREE.PointLight(0xffe6c4, 2, 3, 2);
+p1.position.set(0.15, 3.6, 1.1); p2.position.set(0.5, 2.0, -0.9); p3.position.set(-0.95, 2.0, -1.8);
+I.add(key, fill, p1, p2, p3);
+
+const envFrom = (top, mid, low) => { const s = new THREE.Scene(), g = new THREE.SphereGeometry(5, 16, 12), p = g.attributes.position, c = [], a = new THREE.Color(top), b = new THREE.Color(mid), l = new THREE.Color(low), t = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 5; t.copy(b).lerp(y > 0 ? a : l, Math.min(1, Math.abs(y) * 1.6)); c.push(t.r, t.g, t.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const P = new THREE.PMREMGenerator(R), e = P.fromScene(s, 0.02).texture; P.dispose(); return e; };
+
+let matsK, matsG, matsR, bld, rm;
+function build() {
+  const { B, G } = kost();
+  const ao = volumeAO([...B.occ, ...G.occ], [-13, -1.2, -45], [13, 15.4, 12], 0.25, 1, 5);
+  matsK = materials(ao, true, plane); matsG = materials(ao, true, null);
+  bld = B.build(matsK, new THREE.Group()); S.add(bld, G.build(matsG, new THREE.Group()));
+  const Q = room(), aoR = volumeAO(Q.occ, [-2.3, -0.6, -3.2], [2.3, 4.4, 3.2], 0.06, 1, 5);
+  matsR = materials(aoR, false, planeR); rm = Q.build(matsR, new THREE.Group()); I.add(rm);
+  S.environment = envFrom('#8fb8e6', '#eef3f5', '#8a8578'); S.environmentIntensity = 0.35;
+  I.environment = envFrom('#ffffff', '#f1ece4', '#b7a48c'); I.environmentIntensity = 0.45;
+}
+
+/* ---------- vues ---------- */
+// fit : la vue s'éloigne quand l'écran est étroit ; look : on tourne la tête sur place
+const V = {
+  ensemble: { p: [21, 17.5, 37], t: [0.5, 3.4, -9], fit: 1 },
+  rue: { p: [-3.5, 5.6, 27], t: [0.2, 5.6, 0], fit: 1 },
+  cour: { p: [0.2, 1.6, 0.8], t: [0, 3.1, -14], look: 1, fov: 68 },
+  coursive: { p: [3.75, H + 1.62, -1.2], t: [2.5, H + 1.25, -12], look: 1, fov: 68 },
+  passerelle: { p: [-0.5, 2 * H + 1.68, -22.4], t: [0.35, 2 * H - 1.4, -31], look: 1, fov: 68 },
+  coupe: { p: [11, 34, 25], t: [0, 2, -15.5], fit: 1.12 },
+  maquette: { p: [4.6, 6.3, 8.2], t: [0, 1.35, 0], fit: 0.62, room: 1 },
+  salon: { p: [1.2, 1.7, 2.45], t: [-0.45, 1.35, -1.2], look: 1, room: 1, fov: 80 },
+  cuisine: { p: [-0.1, 1.6, 0.75], t: [1.4, 1.05, -0.75], look: 1, room: 1, fov: 78 },
+  mezzanine: { p: [-1.3, 3.78, -0.85], t: [0.9, 2.75, -1.95], look: 1, room: 1, fov: 82 },
+  eau: { p: [0.02, 1.6, -1.2], t: [-1.2, 0.95, -2.0], look: 1, room: 1, fov: 84 },
+  linge: { p: [-0.14, 1.5, -2.2], t: [1.3, 0.85, -2.36], look: 1, room: 1, fov: 84 },
+};
+let mode = 'kost', view = 'ensemble', cut = -1, night = 0, half = false, sel = { f: 1, s: -1, i: 4 };
+let dirty = 3, fly = null, planeTo = 15, planeRTo = 6, nightTo = 0;
+const wake = (n = 3) => { dirty = Math.max(dirty, n); };
+const v3 = (a) => new THREE.Vector3(...a);
+
+function pose(k) {
+  const o = V[k], t = v3(o.t), p = v3(o.p), a = innerWidth / innerHeight;
+  if (o.fit) p.sub(t).multiplyScalar(o.fit === 0.62 ? Math.max(0.86, 0.92 / Math.min(a, 1.1)) * (a < 1 ? 0.78 : 1) : Math.max(1, Math.min(2.5, (k === 'rue' ? 1.08 : 1.02) / a)) * (o.fit)).add(t);
+  if (o.look) t.sub(p).setLength(0.05).add(p);
+  const fov = !o.look ? 42 : a < 1 ? (o.room ? 100 : 86) : o.fov;
+  return { p, t, fov, look: !!o.look };
+}
+function setLimits(o, k) {
+  const look = o.look; ctl.rotateSpeed = look ? -0.42 : 0.7; ctl.enableZoom = !look; ctl.enablePan = !look;
+  ctl.minDistance = look ? 0 : V[k].room ? 3 : 6; ctl.maxDistance = look ? 1 : V[k].room ? 20 : 95;
+  ctl.minPolarAngle = look ? 0.35 : 0.05; ctl.maxPolarAngle = look ? 2.7 : 1.53;
+}
+function go(k, instant) {
+  view = k; const o = pose(k), wasLook = ctl.enableZoom === false;
+  if (instant || still) { cam.position.copy(o.p); ctl.target.copy(o.t); cam.fov = o.fov; cam.updateProjectionMatrix(); fly = null; ctl.enabled = true; setLimits(o, k); ctl.update(); }
+  else {
+    const d0 = cam.getWorldDirection(new THREE.Vector3());
+    const reach = 12, t0 = wasLook ? cam.position.clone().addScaledVector(d0, reach) : ctl.target.clone();
+    const t1 = o.look ? o.p.clone().add(o.t.clone().sub(o.p).setLength(V[k].room ? 2 : reach)) : o.t;
+    ctl.enabled = false; fly = { t: 0, d: V[k].room ? 0.9 : 1.25, p0: cam.position.clone(), t0, t1, o, k, f0: cam.fov };
+  }
+  ui(); wake();
+}
+const veil = $('#veil');
+function swap(fn) { if (still) return fn(); veil.classList.add('on'); setTimeout(() => { fn(); wake(6); setTimeout(() => veil.classList.remove('on'), 60); }, 200); }
+function enter(s) { sel = s; swap(() => { mode = 'room'; R.shadowMap.needsUpdate = true; go('maquette', true); layout(); }); }
+function leave() { swap(() => { mode = 'kost'; R.shadowMap.needsUpdate = true; go(cut < 0 ? 'ensemble' : 'coupe', true); layout(); }); }
+function setCut(f) { cut = f; planeTo = f < 0 ? 15 : f * H + 1.5; U.uOpen.value = f < 0 ? 99 : f * H - 0.1; if (f >= 0) go('coupe'); else if (view === 'coupe') go('ensemble'); ui(); wake(); }
+function setNight(n) { night = n; nightTo = n; document.documentElement.classList.toggle('night', !!n); ui(); wake(); }
+
+/* ---------- interface ---------- */
+const FL = ['RDC', '1er étage', '2e étage'];
+const roomNo = (s) => (s.f + 1) * 100 + (s.s < 0 ? 0 : N) + s.i + 1;
+function ui() {
+  document.body.dataset.mode = mode;
+  $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.cut === cut));
+  $$('[data-half]').forEach((b) => b.setAttribute('aria-pressed', !!+b.dataset.half === half));
+  $('#night').setAttribute('aria-pressed', !!night);
+  $('#rname').textContent = `Chambre ${roomNo(sel)}`; $('#rwhere').textContent = `${FL[sel.f]}, aile ${sel.s < 0 ? 'gauche' : 'droite'} · 3,5 × 5,5 m + mezzanine`;
+}
+$$('[data-view]').forEach((b) => (b.onclick = () => { const k = b.dataset.view; if (V[k].look && !V[k].room && cut >= 0) { cut = -1; planeTo = 15; U.uOpen.value = 99; } if (k === 'ensemble' && cut >= 0) return setCut(-1); if (V[k].look && V[k].room && half) setHalf(false); go(k); }));
+const setHalf = (h) => { half = h; planeRTo = h ? 2.12 : 6; if (h && V[view].look) go('maquette'); ui(); wake(); };
+$$('[data-cut]').forEach((b) => (b.onclick = () => setCut(+b.dataset.cut)));
+$$('[data-half]').forEach((b) => (b.onclick = () => setHalf(!!+b.dataset.half)));
+$('#night').onclick = () => setNight(night ? 0 : 1); $('#enter').onclick = () => enter(sel); $('#back').onclick = leave;
+
+let down = null; const ray = new THREE.Raycaster();
+canvas.addEventListener('pointerdown', (e) => { down = down ? { off: 1 } : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+addEventListener('pointercancel', () => (down = null));
+canvas.addEventListener('pointerup', (e) => {
+  const d = down; down = null;
+  if (!d || d.off || fly || mode !== 'kost' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 500) return;
+  ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), cam);
+  const h = ray.intersectObject(bld).find((q) => q.point.y < plane.constant); if (!h) return;
+  const p = h.point.addScaledVector(ray.ray.direction, 0.06), ax = Math.abs(p.x); if (ax < 2 || p.z > 1.9 || p.y > 12.6) return;
+  enter({ f: Math.max(0, Math.min(2, Math.floor(p.y / H))), s: Math.sign(p.x), i: Math.max(0, Math.min(N - 1, Math.floor(-p.z / W))) });
+});
+ctl.addEventListener('change', () => wake(2)); ctl.addEventListener('start', () => wake(30));
+
+/* ---------- boucle : on ne dessine que si quelque chose bouge ---------- */
+function layout() {
+  const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h;
+  const wide = w >= 900, pad = wide ? 0 : $('#dock').offsetHeight - $('#top').offsetHeight * 0.8;
+  cam.setViewOffset(w, h, wide ? -150 : 0, pad / 2, w, h); cam.updateProjectionMatrix(); wake(4);
+}
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const dayFog = new THREE.Color(0.56, 0.72, 0.84), nFog = new THREE.Color(0.2, 0.17, 0.24), cSun = new THREE.Color(0xfff0d8), cMoon = new THREE.Color(0x7f9ad8);
+function light() { const skyOut = bgOut;
+  const n = U.uNight.value; sun.intensity = 3.4 * (1 - n) + 0.55 * n; sun.color.copy(cSun).lerp(cMoon, n); hemi.intensity = 1.25 * (1 - n) + 0.17 * n; S.environmentIntensity = 0.35 * (1 - n) + 0.05 * n; S.fog.color.copy(dayFog).lerp(nFog, n);
+  for (const m of [matsK, matsG]) { m.lit.emissiveIntensity = 0.06 + 1.25 * n; m.lamp.emissiveIntensity = 1.2 + 2.2 * n; }
+  key.intensity = 2.1 * (1 - n) + 0.22 * n; key.color.set(0xfff3e2).lerp(cMoon, n); fill.intensity = 1.55 * (1 - n) + 0.4 * n; I.environmentIntensity = 0.45 * (1 - n) + 0.1 * n; p1.intensity = 5 + 11 * n; p2.intensity = 2.6 + 4 * n; p3.intensity = 2 + 2 * n; skyOut.set('#cfd3d3').lerp(new THREE.Color('#1b1d26'), n);
+}
+let last = 0; const skyOut = I.background, skyIn = [new THREE.Color('#9cc3e4'), new THREE.Color('#12172a')];
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const near = (a, b, r) => (still || Math.abs(a - b) < 0.004 ? b : a + (b - a) * (1 - Math.exp(-dt * r)));
+  if (plane.constant !== planeTo) { plane.constant = near(plane.constant, planeTo, 5); R.shadowMap.needsUpdate = true; wake(); }
+  if (planeR.constant !== planeRTo) { planeR.constant = near(planeR.constant, planeRTo, 6); R.shadowMap.needsUpdate = true; wake(); }
+  if (U.uNight.value !== nightTo) { U.uNight.value = near(U.uNight.value, nightTo, 5); light(); wake(); }
+  if (fly) {
+    fly.t = Math.min(1, fly.t + dt / fly.d); const e = ease(fly.t);
+    cam.position.lerpVectors(fly.p0, fly.o.p, e); const t = fly.t0.clone().lerp(fly.t1, e); cam.lookAt(t); cam.fov = fly.f0 + (fly.o.fov - fly.f0) * e; cam.updateProjectionMatrix(); wake();
+    if (fly.t === 1) { const { o, k } = fly; fly = null; ctl.target.copy(o.t); setLimits(o, k); ctl.enabled = true; ctl.update(); }
+  } else ctl.update();
+  if (dirty > 0) { dirty--; const inside = V[view].look; I.background = inside ? skyIn[night] : skyOut; R.render(mode === 'room' ? I : S, cam); }
+}
+addEventListener('resize', layout);
+canvas.addEventListener('webglcontextrestored', () => { R.shadowMap.needsUpdate = true; wake(5); });
+
+setTimeout(() => {
+  build(); light(); ui(); layout(); go('ensemble', true); R.shadowMap.needsUpdate = true;
+  requestAnimationFrame((t) => { last = t; frame(t); requestAnimationFrame(() => { $('#load').classList.add('off'); document.documentElement.dataset.ready = '1'; }); });
+}, 30);
+window.__k = { scene: () => (mode === 'room' ? I : S), go, setCut, setNight, setHalf, enter, leave, cam, ctl, R, info: () => R.info.render, get busy() { return !!fly || dirty > 0; } };
