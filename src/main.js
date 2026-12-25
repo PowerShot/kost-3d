@@ -172,7 +172,7 @@ addEventListener('resize', layout);
 canvas.addEventListener('webglcontextrestored', () => { R.shadowMap.needsUpdate = true; wake(5); });
 
 setTimeout(() => {
-  build(); light(); ui(); layout(); go('ensemble', true); R.shadowMap.needsUpdate = true;
-  requestAnimationFrame((t) => { last = t; frame(t); requestAnimationFrame(() => { $('#load').classList.add('off'); document.documentElement.dataset.ready = '1'; }); });
+  const t0 = performance.now(); build(); const t1 = performance.now(); light(); ui(); layout(); go('ensemble', true); R.shadowMap.needsUpdate = true;
+  requestAnimationFrame((t) => { last = t; frame(t); const t2 = performance.now(); R.getContext().finish(); window.__t = { construction: Math.round(t1 - t0), image: Math.round(t2 - t1), gpu: Math.round(performance.now() - t2) }; requestAnimationFrame(() => { $('#load').classList.add('off'); document.documentElement.dataset.ready = '1'; }); });
 }, 30);
 window.__k = { scene: () => (mode === 'room' ? I : S), go, setCut, setNight, setHalf, enter, leave, cam, ctl, R, info: () => R.info.render, get busy() { return !!fly || dirty > 0; } };
