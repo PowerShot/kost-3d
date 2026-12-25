@@ -39,12 +39,12 @@ function furnish(B, map, full) {
 }
 
 /* ---------- petites pièces partagées ---------- */
-const cyl = (r, h, n = 14, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
-function shrub(B, x, y, z, s) {
+export const cyl = (r, h, n = 14, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
+export function shrub(B, x, y, z, s) {
   const g = new THREE.PlaneGeometry(0.62 * s, 1 * s); g.translate(0, 0.5 * s, 0);
   for (let i = 0; i < 3; i++) B.geo('leaves', g, M4(x, y, z, 0, (i * Math.PI) / 3 + rnd(), 0));
 }
-function palm(B, x, z, h, lean = 0.5) {
+export function palm(B, x, z, h, lean = 0.5) {
   const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, -0.2, z), new THREE.Vector3(x + lean * 0.2, h * 0.5, z), new THREE.Vector3(x + lean, h, z));
   B.geo('paint', new THREE.TubeGeometry(curve, 9, 0.13, 8), null, '#8b7a64');
   for (let i = 0; i < 17; i++) {
@@ -69,12 +69,19 @@ function car(B, x, z, ry, col, y = -0.12) {
   }
   for (const s of [-1, 1]) { put('gloss', new THREE.BoxGeometry(0.1, 0.12, 0.38), M4(2.05, 0.7, s * 0.6), '#fbfbf5'); put('gloss', new THREE.BoxGeometry(0.1, 0.14, 0.36), M4(-2.06, 0.78, s * 0.62), '#a3150f'); }
 }
-function moto(B, x, z, ry, col) {
+export function moto(B, x, z, ry, col) {
   const at = M4(x, -0.12, z, 0, ry, 0), put = (k, g, m, c) => B.geo(k, g, at.clone().multiply(m), c), bx = (a, b, c) => new THREE.BoxGeometry(a, b, c);
   for (const a of [-0.6, 0.62]) { put('fabric', new THREE.TorusGeometry(0.23, 0.055, 8, 20), M4(a, 0.28, 0), '#141414'); put('metal', cyl(0.12, 0.07, 10), M4(a, 0.28, 0, Math.PI / 2), '#9a9da0'); }
   put('gloss', bx(0.72, 0.24, 0.24), M4(-0.42, 0.6, 0, 0, 0, 0.1), col); put('fabric', bx(0.72, 0.1, 0.27), M4(-0.36, 0.77, 0, 0, 0, 0.06), '#1b1b1c');
   put('gloss', bx(0.5, 0.09, 0.27), M4(0.12, 0.34, 0), '#2a2a2c'); put('gloss', bx(0.11, 0.6, 0.32), M4(0.46, 0.68, 0, 0, 0, 0.32), col);
   put('gloss', bx(0.2, 0.17, 0.24), M4(0.4, 1.0, 0), col); put('iron', cyl(0.018, 0.62, 6), M4(0.33, 1.06, 0, Math.PI / 2), '#1a1a1a');
+}
+
+export function house(G, x, z, w, d, h, c) {
+    G.box('paint', x - w / 2, -0.2, z - d / 2, x + w / 2, h, z + d / 2, c);
+    const g = new THREE.ConeGeometry(0.7071, 1, 4, 1); g.rotateY(Math.PI / 4); G.geo('roof', g.toNonIndexed(), M4(x, h + 1.1, z, 0, 0, 0, w + 1.2, 2.2, d + 1.2));
+    for (let k = -1; k <= 1; k += 2) { G.box('glass', x + k * w * 0.26 - 0.6, 0.9, z + d / 2, x + k * w * 0.26 + 0.6, 2.3, z + d / 2 + 0.04, '#59666b', false); G.box('glass', x + w / 2, 0.9, z + k * d * 0.25 - 0.6, x + w / 2 + 0.04, 2.3, z + k * d * 0.25 + 0.6, '#59666b', false); }
+    G.box('wood', x - 0.5, 0, z + d / 2, x + 0.5, 2.1, z + d / 2 + 0.05, '#ffffff', false);
 }
 
 /* ---------- immeuble ---------- */
@@ -236,13 +243,7 @@ export function kost() {
   for (let i = 0; i < 34; i++) shrub(G, 10.6 + rnd() * 1.8, -0.2, 8.5 - i * 1.45, 1 + rnd() * 0.7);
   for (let i = 0; i < 16; i++) shrub(G, -10.6 - rnd() * 1.2, -0.2, 8 - i * 0.8, 1 + rnd() * 0.8);
   // voisins, volumes simples
-  const house = (x, z, w, d, h, c) => {
-    G.box('paint', x - w / 2, -0.2, z - d / 2, x + w / 2, h, z + d / 2, c);
-    const g = new THREE.ConeGeometry(0.7071, 1, 4, 1); g.rotateY(Math.PI / 4); G.geo('roof', g.toNonIndexed(), M4(x, h + 1.1, z, 0, 0, 0, w + 1.2, 2.2, d + 1.2));
-    for (let k = -1; k <= 1; k += 2) { G.box('glass', x + k * w * 0.26 - 0.6, 0.9, z + d / 2, x + k * w * 0.26 + 0.6, 2.3, z + d / 2 + 0.04, '#59666b', false); G.box('glass', x + w / 2, 0.9, z + k * d * 0.25 - 0.6, x + w / 2 + 0.04, 2.3, z + k * d * 0.25 + 0.6, '#59666b', false); }
-    G.box('wood', x - 0.5, 0, z + d / 2, x + 0.5, 2.1, z + d / 2 + 0.05, '#ffffff', false);
-  };
-  house(-17.5, -4.5, 9.5, 11, 3.6, '#e6ddc8'); house(-29, -11, 10, 10, 3.4, '#d9dcd6'); house(-17.5, -19.5, 9, 10, 3.4, '#dcd2c4'); house(25.5, 3, 9.5, 9, 3.5, '#e3d9c6'); house(27, -12, 9, 10, 3.3, '#d5dad9'); house(25, -26, 9, 9, 3.5, '#e8dfcf');
+  house(G, -17.5, -4.5, 9.5, 11, 3.6, '#e6ddc8'); house(G, -29, -11, 10, 10, 3.4, '#d9dcd6'); house(G, -17.5, -19.5, 9, 10, 3.4, '#dcd2c4'); house(G, 25.5, 3, 9.5, 9, 3.5, '#e3d9c6'); house(G, 27, -12, 9, 10, 3.3, '#d5dad9'); house(G, 25, -26, 9, 9, 3.5, '#e8dfcf');
   return { B, G };
 }
 

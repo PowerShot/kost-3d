@@ -22,6 +22,8 @@ h1,#rname{font:600 29px/.95 "Barlow Condensed",Barlow,sans-serif;letter-spacing:
 #lang{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 10px);display:flex;padding:2px;background:var(--panel);border-radius:15px;box-shadow:0 4px 18px rgb(20 30 40/.16);transition:background .3s}
 #lang button{width:46px;border-radius:13px;color:var(--soft);font-size:15px}#lang button[aria-pressed=true]{background:var(--well);color:var(--ink);font-weight:600}
 #top>div{transition:opacity .2s}
+[data-plan=video] .pe,[data-plan^=eco] .pv{display:none!important}
+[data-plan^=eco] .act.r{flex:1}
 [data-mode=kost] #rt,[data-mode=room] #kt,[data-mode=kost] .r,[data-mode=room] .k{display:none!important}
 #dock{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom)*.6 + 10px);background:var(--panel);border-radius:20px;padding:10px;transition:background .3s;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-shadow:0 8px 30px rgb(20 30 40/.22)}
 .facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;column-gap:9px;padding:4px 6px 2px}
@@ -57,7 +59,7 @@ button:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body data-mode="kost">
+<body data-mode="kost" data-plan="video">
 <canvas id="c" aria-label="Maquette 3D du kost, à faire tourner au doigt ou à la souris"></canvas>
 <header id="top">
   <div id="kt"><h1 data-t="h1">Kost, 72 chambres</h1><p data-t="tap">Touche une chambre pour y entrer</p></div>
@@ -65,14 +67,13 @@ button:active{transform:scale(.97)}
 </header>
 <div id="lang" role="group" aria-label="Langue / Bahasa"><button data-lang="fr" lang="fr">FR</button><button data-lang="id" lang="id">ID</button></div>
 <div id="dock">
-  <div class="facts k">
-    <div><b>20 × 50 m</b><span data-t="land">terrain</span></div><div><b data-t="levels">3 niveaux</b><span data-t="each">24 ch. chacun</span></div><div><b data-t="rent">2 jt / mois</b><span data-t="perroom">par chambre</span></div><div><b>144 jt</b><span data-t="full">par mois, plein</span></div>
-  </div>
-  <div class="views k" role="group" aria-label="Points de vue"><button data-view="ensemble" data-t="viewensemble">Ensemble</button><button data-view="rue" data-t="viewrue">Rue</button><button data-view="cour" data-t="viewcour">Cour</button><button data-view="coursive" data-t="viewcoursive">Coursive</button><button data-view="passerelle" data-t="viewpasserelle">Pont</button></div>
-  <div class="views r" role="group" aria-label="Pièces"><button data-view="maquette" data-t="viewmaquette">Maquette</button><button data-view="salon" data-t="viewsalon">Salon</button><button data-view="cuisine" data-t="viewcuisine">Cuisine</button><button data-view="mezzanine" data-t="viewmezzanine">Lit</button><button data-view="eau" data-t="vieweau">Eau</button><button data-view="linge" data-t="viewlinge">Linge</button></div>
+  <div class="seg k" role="group" aria-label="Version"><button data-plan="video" data-t="planvideo">Vidéo 72 ch.</button><button data-plan="eco28" data-t="planeco28">Éco 28 ch.</button><button data-plan="eco56" data-t="planeco56">Éco 56 ch.</button></div>
+  <div class="facts k"></div>
+  <div class="views k" role="group" aria-label="Points de vue"><button data-view="ensemble" data-t="viewensemble">Ensemble</button><button data-view="rue" data-t="viewrue">Rue</button><button data-view="cour" data-t="viewcour">Cour</button><button data-view="coursive" data-t="viewcoursive">Coursive</button><button data-view="dapur" class="pe" data-t="viewdapur">Cuisine</button><button class="pv" data-view="passerelle" data-t="viewpasserelle">Pont</button></div>
+  <div class="views r" role="group" aria-label="Pièces"><button data-view="maquette" data-t="viewmaquette">Maquette</button><button class="pe" data-view="chambre" data-t="viewchambre">Chambre</button><button class="pe" data-view="bureau" data-t="viewbureau">Bureau</button><button class="pv" data-view="salon" data-t="viewsalon">Salon</button><button class="pv" data-view="cuisine" data-t="viewcuisine">Cuisine</button><button class="pv" data-view="mezzanine" data-t="viewmezzanine">Lit</button><button data-view="eau" data-t="vieweau">Eau</button><button class="pv" data-view="linge" data-t="viewlinge">Linge</button></div>
   <div class="row">
-    <div class="seg k" role="group" aria-label="Couper le bâtiment à un étage"><button data-cut="-1" data-t="cut-1">Entier</button><button data-cut="2" data-t="cut2">2e</button><button data-cut="1" data-t="cut1">1er</button><button data-cut="0" data-t="cut0">RDC</button></div>
-    <div class="seg r" role="group" aria-label="Couper la chambre"><button data-half="0" data-t="half0">Entière</button><button data-half="1" data-t="half1">Bas seul</button></div>
+    <div class="seg k cut" role="group" aria-label="Couper le bâtiment à un étage"><button data-cut="-1" data-t="cut-1">Entier</button><button class="pv" data-cut="2" data-t="cut2">2e</button><button data-cut="1" data-t="cut1">1er</button><button data-cut="0" data-t="cut0">RDC</button></div>
+    <div class="seg r pv" role="group" aria-label="Couper la chambre"><button data-half="0" data-t="half0">Entière</button><button data-half="1" data-t="half1">Bas seul</button></div>
     <button class="sq" id="night" aria-label="Nuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button>
     <button class="act k" id="enter" data-t="enter">Entrer</button><button class="act r" id="back" data-t="back">Sortir</button>
   </div>

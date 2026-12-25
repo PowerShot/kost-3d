@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { materials, volumeAO, U } from './kit.js';
 import { kost, room, H, W, N } from './build.js';
+import { eco, ecoRoom, E } from './eco.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,26 +18,32 @@ const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampin
 
 /* ---------- langues : ?lang=id ou ?lang=fr, sinon celle de l'appareil ---------- */
 const TX = {
-  fr: { title: 'Kost 72 chambres en 3D', h1: 'Kost, 72 chambres', tap: 'Touche une chambre pour y entrer', land: 'terrain', levels: '3 niveaux', each: '24 ch. chacun', rent: '2 jt / mois', perroom: 'par chambre', full: 'par mois, plein', load: 'Construction des 72 chambres…',
+  fr: { title: 'Kost 72 chambres en 3D', h1: 'Kost, 72 chambres', tap: 'Touche une chambre pour y entrer', load: 'Construction du kost…', h1eco: 'Kost éco Pekanbaru', titleeco: 'Kost éco Pekanbaru en 3D', planvideo: 'Vidéo 72 ch.', planeco28: 'Éco 28 ch.', planeco56: 'Éco 56 ch.', viewdapur: 'Cuisine', viewchambre: 'Chambre', viewbureau: 'Bureau', size: '3 × 4 m',
+    facts: { video: [['20 × 50 m', 'terrain'], ['3 niveaux', '24 ch. chacun'], ['2 jt / mois', 'par chambre'], ['144 jt', 'par mois, plein']], eco28: [['10 × 50 m', 'terrain'], ['3 × 4 m', 'par chambre'], ['≈ 2,1 miliar', 'à construire'], ['650 rb', 'loyer sans clim']], eco56: [['20 × 50 m', 'terrain'], ['3 × 4 m', 'par chambre'], ['≈ 4,1 miliar', 'à construire'], ['650 rb', 'loyer sans clim']] },
     viewensemble: 'Ensemble', viewrue: 'Rue', viewcour: 'Cour', viewcoursive: 'Coursive', viewpasserelle: 'Pont', viewmaquette: 'Maquette', viewsalon: 'Salon', viewcuisine: 'Cuisine', viewmezzanine: 'Lit', vieweau: 'Eau', viewlinge: 'Linge',
     'cut-1': 'Entier', cut2: '2e', cut1: '1er', cut0: 'RDC', half0: 'Entière', half1: 'Bas seul', enter: 'Entrer', back: 'Sortir', night: 'Nuit',
-    room: 'Chambre', floors: ['RDC', '1er étage', '2e étage'], side: ['aile gauche', 'aile droite'], mezz: 'mezzanine', canvas: 'Maquette 3D du kost, à faire tourner au doigt ou à la souris', groups: ['Points de vue', 'Pièces', 'Couper le bâtiment à un étage', 'Couper la chambre'] },
-  id: { title: 'Kost 72 kamar dalam 3D', h1: 'Kost 72 kamar', tap: 'Sentuh kamar untuk masuk', land: 'luas lahan', levels: '3 lantai', each: '24 per lantai', rent: '2 jt / bln', perroom: 'per kamar', full: 'per bln, penuh', load: 'Membangun 72 kamar…',
+    room: 'Chambre', floors: ['RDC', '1er étage', '2e étage'], side: ['aile gauche', 'aile droite'], mezz: 'mezzanine', canvas: 'Maquette 3D du kost, à faire tourner au doigt ou à la souris', groups: ['Version', 'Points de vue', 'Pièces', 'Couper le bâtiment à un étage', 'Couper la chambre'] },
+  id: { title: 'Kost 72 kamar dalam 3D', h1: 'Kost 72 kamar', tap: 'Sentuh kamar untuk masuk', load: 'Membangun kost…', h1eco: 'Kost hemat Pekanbaru', titleeco: 'Kost hemat Pekanbaru dalam 3D', planvideo: 'Video 72 kmr', planeco28: 'Hemat 28 kmr', planeco56: 'Hemat 56 kmr', viewdapur: 'Dapur', viewchambre: 'Kamar', viewbureau: 'Meja', size: '3 × 4 m',
+    facts: { video: [['20 × 50 m', 'luas lahan'], ['3 lantai', '24 per lantai'], ['2 jt / bln', 'per kamar'], ['144 jt', 'per bln, penuh']], eco28: [['10 × 50 m', 'luas lahan'], ['3 × 4 m', 'per kamar'], ['≈ 2,1 miliar', 'biaya bangun'], ['650 rb', 'sewa non-AC']], eco56: [['20 × 50 m', 'luas lahan'], ['3 × 4 m', 'per kamar'], ['≈ 4,1 miliar', 'biaya bangun'], ['650 rb', 'sewa non-AC']] },
     viewensemble: 'Semua', viewrue: 'Jalan', viewcour: 'Lorong', viewcoursive: 'Selasar', viewpasserelle: 'Jembatan', viewmaquette: 'Maket', viewsalon: 'R. tamu', viewcuisine: 'Dapur', viewmezzanine: 'Kasur', vieweau: 'Toilet', viewlinge: 'Jemuran',
     'cut-1': 'Utuh', cut2: 'Lt. 3', cut1: 'Lt. 2', cut0: 'Lt. 1', half0: 'Utuh', half1: 'Bawah saja', enter: 'Masuk', back: 'Keluar', night: 'Malam',
-    room: 'Kamar', floors: ['Lantai 1', 'Lantai 2', 'Lantai 3'], side: ['sisi kiri', 'sisi kanan'], mezz: 'mezanin', canvas: 'Maket 3D kost, putar dengan jari atau mouse', groups: ['Sudut pandang', 'Ruangan', 'Potong bangunan per lantai', 'Potong kamar'] },
+    room: 'Kamar', floors: ['Lantai 1', 'Lantai 2', 'Lantai 3'], side: ['sisi kiri', 'sisi kanan'], mezz: 'mezanin', canvas: 'Maket 3D kost, putar dengan jari atau mouse', groups: ['Versi', 'Sudut pandang', 'Ruangan', 'Potong bangunan per lantai', 'Potong kamar'] },
 };
-const asked = new URLSearchParams(location.search).get('lang');
+const query = new URLSearchParams(location.search), asked = query.get('lang');
+let plan = ['eco28', 'eco56'].includes(query.get('plan')) ? query.get('plan') : 'video';
+const isEco = () => plan !== 'video';
+const keep = () => { const u = new URL(location.href); u.searchParams.set('plan', plan); u.searchParams.set('lang', lang); try { history.replaceState(null, '', u); } catch {} };
 let lang = TX[asked] ? asked : /^(id|ms)/i.test(navigator.language) ? 'id' : 'fr';
 function setLang(l) {
-  lang = l; const t = TX[l]; document.documentElement.lang = l; document.title = t.title;
+  lang = l; const t = TX[l]; document.documentElement.lang = l; document.title = isEco() ? t.titleeco : t.title;
   $$('[data-t]').forEach((e) => (e.textContent = t[e.dataset.t]));
+  $('#kt h1').textContent = isEco() ? t.h1eco : t.h1; $('.facts').innerHTML = t.facts[plan].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
   $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l));
   $$('#dock [role=group]').forEach((g, i) => g.setAttribute('aria-label', t.groups[i]));
   $('#night').setAttribute('aria-label', t.night); canvas.setAttribute('aria-label', t.canvas);
 }
 setLang(lang);
-$$('[data-lang]').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); const u = new URL(location.href); u.searchParams.set('lang', lang); try { history.replaceState(null, '', u); } catch {} ui(); layout(); }));
+$$('[data-lang]').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang); keep(); ui(); layout(); }));
 
 /* ---------- ciel ---------- */
 const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
@@ -71,14 +78,36 @@ I.add(key, fill, p1, p2, p3);
 
 const envFrom = (top, mid, low) => { const s = new THREE.Scene(), g = new THREE.SphereGeometry(5, 16, 12), p = g.attributes.position, c = [], a = new THREE.Color(top), b = new THREE.Color(mid), l = new THREE.Color(low), t = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 5; t.copy(b).lerp(y > 0 ? a : l, Math.min(1, Math.abs(y) * 1.6)); c.push(t.r, t.g, t.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const P = new THREE.PMREMGenerator(R), e = P.fromScene(s, 0.02).texture; P.dispose(); return e; };
 
-let matsK, matsG, matsR, bld, rm;
+const built = {}, glow = []; let bld = []; // une version n'est construite que si on l'ouvre
+function buildEco() {
+  const e = eco(), one = [...e.wings, ...e.yards, e.Z].flatMap((b) => b.occ), ao = volumeAO(one, [-13, -1.2, -45], [13, 15.4, 12], 0.25, 1, 5);
+  const mk = materials(ao, 'eco', plane), mg = materials(ao, 'eco', null), g = (b, m) => { const o = b.build(m, new THREE.Group()); S.add(o); return o; };
+  const Q = ecoRoom(), mr = materials(volumeAO(Q.occ, [-2, -0.6, -2.5], [2, 3.4, 2.5], 0.05, 1, 5), false, planeR), r = Q.build(mr, new THREE.Group()); I.add(r);
+  glow.push(mk, mg); return { wings: e.wings.map((b) => g(b, mk)), yards: e.yards.map((b) => g(b, mg)), Z: g(e.Z, mg), one: g(e.one, mg), room: r };
+}
+function show() {
+  const k = isEco() ? 'eco' : 'video'; built[k] ??= isEco() ? buildEco() : build();
+  const v = built.video, e = built.eco, two = plan === 'eco56';
+  if (v) { v.all.forEach((o) => (o.visible = !isEco())); v.room.visible = !isEco(); }
+  if (e) { const on = isEco(); e.wings[0].visible = e.yards[0].visible = e.Z.visible = e.room.visible = on; e.wings[1].visible = e.yards[1].visible = on && two; e.one.visible = on && !two; }
+  bld = isEco() ? (two ? e.wings : [e.wings[0]]) : [v.bld];
+  if (isEco()) { p1.position.set(0.12, 2.7, 0.6); p2.position.set(0.1, 2.5, -0.9); p3.position.set(-0.9, 2.1, -1.2); } else { p1.position.set(0.15, 3.6, 1.1); p2.position.set(0.5, 2.0, -0.9); p3.position.set(-0.95, 2.0, -1.8); }
+  document.body.dataset.plan = plan; R.shadowMap.needsUpdate = true; light();
+}
+function setPlan(p) {
+  if (p === plan) return; plan = p; 
+  swap(() => { cut = -1; plane.constant = planeTo = 15; planeR.constant = planeRTo = 6; half = false; U.uOpen.value = 99; sel = { f: 1, s: -1, i: 4 }; show(); setLang(lang); keep(); go('ensemble', true); layout(); });
+}
 function build() {
   const { B, G } = kost();
   const ao = volumeAO([...B.occ, ...G.occ], [-13, -1.2, -45], [13, 15.4, 12], 0.25, 1, 5);
-  matsK = materials(ao, true, plane); matsG = materials(ao, true, null);
-  bld = B.build(matsK, new THREE.Group()); S.add(bld, G.build(matsG, new THREE.Group()));
+  const matsK = materials(ao, true, plane), matsG = materials(ao, true, null); glow.push(matsK, matsG);
+  const b = B.build(matsK, new THREE.Group()), g = G.build(matsG, new THREE.Group()); S.add(b, g);
   const Q = room(), aoR = volumeAO(Q.occ, [-2.3, -0.6, -3.2], [2.3, 4.4, 3.2], 0.06, 1, 5);
-  matsR = materials(aoR, false, planeR); rm = Q.build(matsR, new THREE.Group()); I.add(rm);
+  const rm = Q.build(materials(aoR, false, planeR), new THREE.Group()); I.add(rm);
+  return { all: [b, g], bld: b, room: rm };
+}
+function ambience() {
   S.environment = envFrom('#8fb8e6', '#eef3f5', '#8a8578'); S.environmentIntensity = 0.35;
   I.environment = envFrom('#ffffff', '#f1ece4', '#b7a48c'); I.environmentIntensity = 0.45;
 }
@@ -99,21 +128,30 @@ const V = {
   eau: { p: [0.02, 1.6, -1.2], t: [-1.2, 0.95, -2.0], look: 1, room: 1, fov: 84 },
   linge: { p: [-0.14, 1.5, -2.2], t: [1.3, 0.85, -2.36], look: 1, room: 1, fov: 84 },
 };
+// mêmes boutons, autres places dans la version éco ; dx : décalage quand il n'y a qu'une aile
+const VE = {
+  ensemble: { p: [18, 16, 36], t: [0.5, 1.8, -10], fit: 0.94, f28: 0.68, dx: -5 }, rue: { p: [-2.5, 4.4, 24], t: [0, 3.4, 0], fit: 1, f28: 0.7, dx: -5 },
+  cour: { p: [0, 1.55, 1.6], t: [0, 2.2, -14], look: 1, fov: 68, dx: -1.1 }, coursive: { p: [-3.75, E.Y0 + E.H + 1.6, -0.6], t: [-3.35, E.Y0 + E.H + 1, -12], look: 1, fov: 68 },
+  dapur: { p: [-1.35, 1.6, -35.6], t: [-1.25, 1.35, -40], look: 1, fov: 72 }, coupe: { p: [9, 31, 21], t: [0, 0, -15], fit: 1.1, f28: 0.92, dx: -5 },
+  maquette: { p: [3.7, 5.6, 6.6], t: [0, 0.9, 0], fit: 0.62, room: 1 }, chambre: { p: [0.62, 1.65, -0.75], t: [-0.55, 1.1, 1.2], look: 1, room: 1, fov: 84 },
+  bureau: { p: [-0.1, 1.6, 0.9], t: [0.95, 1.1, -1.2], look: 1, room: 1, fov: 80 }, eau: { p: [0.12, 1.6, -0.82], t: [-1.0, 0.8, -1.35], look: 1, room: 1, fov: 84 },
+};
+const at = (k) => (isEco() ? VE[k] : V[k]);
 let mode = 'kost', view = 'ensemble', cut = -1, night = 0, half = false, sel = { f: 1, s: -1, i: 4 };
 let dirty = 3, fly = null, planeTo = 15, planeRTo = 6, nightTo = 0;
 const wake = (n = 3) => { dirty = Math.max(dirty, n); };
 const v3 = (a) => new THREE.Vector3(...a);
 
 function pose(k) {
-  const o = V[k], t = v3(o.t), p = v3(o.p), a = innerWidth / innerHeight;
-  if (o.fit) p.sub(t).multiplyScalar(o.fit === 0.62 ? Math.max(0.86, 0.92 / Math.min(a, 1.1)) * (a < 1 ? 0.78 : 1) : Math.max(1, Math.min(2.5, (k === 'rue' ? 1.08 : 1.02) / a)) * (o.fit)).add(t);
+  const o = at(k), t = v3(o.t), p = v3(o.p), a = innerWidth / innerHeight; if (o.dx && plan === 'eco28') { t.x += o.dx; p.x += o.dx; }
+  if (o.fit) p.sub(t).multiplyScalar(o.fit === 0.62 ? Math.max(0.86, 0.92 / Math.min(a, 1.1)) * (a < 1 ? 0.78 : 1) : Math.max(1, Math.min(2.5, (k === 'rue' ? 1.08 : 1.02) / a)) * (plan === 'eco28' && o.f28 || o.fit)).add(t);
   if (o.look) t.sub(p).setLength(0.05).add(p);
   const fov = !o.look ? 42 : a < 1 ? (o.room ? 100 : 86) : o.fov;
   return { p, t, fov, look: !!o.look };
 }
 function setLimits(o, k) {
   const look = o.look; ctl.rotateSpeed = look ? -0.42 : 0.7; ctl.enableZoom = !look; ctl.enablePan = !look;
-  ctl.minDistance = look ? 0 : V[k].room ? 3 : 6; ctl.maxDistance = look ? 1 : V[k].room ? 20 : 95;
+  ctl.minDistance = look ? 0 : at(k).room ? 3 : 6; ctl.maxDistance = look ? 1 : at(k).room ? 20 : 95;
   ctl.minPolarAngle = look ? 0.35 : 0.05; ctl.maxPolarAngle = look ? 2.7 : 1.53;
 }
 function go(k, instant) {
@@ -122,8 +160,8 @@ function go(k, instant) {
   else {
     const d0 = cam.getWorldDirection(new THREE.Vector3());
     const reach = 12, t0 = wasLook ? cam.position.clone().addScaledVector(d0, reach) : ctl.target.clone();
-    const t1 = o.look ? o.p.clone().add(o.t.clone().sub(o.p).setLength(V[k].room ? 2 : reach)) : o.t;
-    ctl.enabled = false; fly = { t: 0, d: V[k].room ? 0.9 : 1.25, p0: cam.position.clone(), t0, t1, o, k, f0: cam.fov };
+    const t1 = o.look ? o.p.clone().add(o.t.clone().sub(o.p).setLength(at(k).room ? 2 : reach)) : o.t;
+    ctl.enabled = false; fly = { t: 0, d: at(k).room ? 0.9 : 1.25, p0: cam.position.clone(), t0, t1, o, k, f0: cam.fov };
   }
   ui(); wake();
 }
@@ -131,23 +169,25 @@ const veil = $('#veil');
 function swap(fn) { if (still) return fn(); veil.classList.add('on'); setTimeout(() => { fn(); wake(6); setTimeout(() => veil.classList.remove('on'), 60); }, 200); }
 function enter(s) { sel = s; swap(() => { mode = 'room'; R.shadowMap.needsUpdate = true; go('maquette', true); layout(); }); }
 function leave() { swap(() => { mode = 'kost'; R.shadowMap.needsUpdate = true; go(cut < 0 ? 'ensemble' : 'coupe', true); layout(); }); }
-function setCut(f) { cut = f; planeTo = f < 0 ? 15 : f * H + 1.5; U.uOpen.value = f < 0 ? 99 : f * H - 0.1; if (f >= 0) go('coupe'); else if (view === 'coupe') go('ensemble'); ui(); wake(); }
+function setCut(f) { cut = f; planeTo = f < 0 ? 15 : isEco() ? E.Y0 + f * E.H + 1.3 : f * H + 1.5; U.uOpen.value = f < 0 ? 99 : isEco() ? E.Y0 + f * E.H - 0.1 : f * H - 0.1; if (f >= 0) go('coupe'); else if (view === 'coupe') go('ensemble'); ui(); wake(); }
 function setNight(n) { night = n; nightTo = n; document.documentElement.classList.toggle('night', !!n); ui(); wake(); }
 
 /* ---------- interface ---------- */
-const roomNo = (s) => (s.f + 1) * 100 + (s.s < 0 ? 0 : N) + s.i + 1;
+const roomNo = (s) => (s.f + 1) * 100 + (s.s < 0 ? 0 : isEco() ? E.N : N) + s.i + 1;
 function ui() {
   document.body.dataset.mode = mode;
   $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
   $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.cut === cut));
   $$('[data-half]').forEach((b) => b.setAttribute('aria-pressed', !!+b.dataset.half === half));
   $('#night').setAttribute('aria-pressed', !!night);
-  $('#rname').textContent = `${TX[lang].room} ${roomNo(sel)}`; $('#rwhere').textContent = `${TX[lang].floors[sel.f]}, ${TX[lang].side[+(sel.s > 0)]} · 3,5 × 5,5 m + ${TX[lang].mezz}`;
+  $('#rname').textContent = `${TX[lang].room} ${roomNo(sel)}`; $('#rwhere').textContent = `${TX[lang].floors[sel.f]}, ${TX[lang].side[+(sel.s > 0)]} · ${isEco() ? TX[lang].size : `3,5 × 5,5 m + ${TX[lang].mezz}`}`;
+  $$('button[data-plan]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.plan === plan));
 }
-$$('[data-view]').forEach((b) => (b.onclick = () => { const k = b.dataset.view; if (V[k].look && !V[k].room && cut >= 0) { cut = -1; planeTo = 15; U.uOpen.value = 99; } if (k === 'ensemble' && cut >= 0) return setCut(-1); if (V[k].look && V[k].room && half) setHalf(false); go(k); }));
-const setHalf = (h) => { half = h; planeRTo = h ? 2.12 : 6; if (h && V[view].look) go('maquette'); ui(); wake(); };
+$$('[data-view]').forEach((b) => (b.onclick = () => { const k = b.dataset.view; if (at(k).look && !at(k).room && cut >= 0) { cut = -1; planeTo = 15; U.uOpen.value = 99; } if (k === 'ensemble' && cut >= 0) return setCut(-1); if (at(k).look && at(k).room && half) setHalf(false); go(k); }));
+const setHalf = (h) => { half = h; planeRTo = h ? 2.12 : 6; if (h && at(view).look) go('maquette'); ui(); wake(); };
 $$('[data-cut]').forEach((b) => (b.onclick = () => setCut(+b.dataset.cut)));
 $$('[data-half]').forEach((b) => (b.onclick = () => setHalf(!!+b.dataset.half)));
+$$('button[data-plan]').forEach((b) => (b.onclick = () => setPlan(b.dataset.plan)));
 $('#night').onclick = () => setNight(night ? 0 : 1); $('#enter').onclick = () => enter(sel); $('#back').onclick = leave;
 
 let down = null; const ray = new THREE.Raycaster();
@@ -157,8 +197,10 @@ canvas.addEventListener('pointerup', (e) => {
   const d = down; down = null;
   if (!d || d.off || fly || mode !== 'kost' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 500) return;
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), cam);
-  const h = ray.intersectObject(bld).find((q) => q.point.y < plane.constant); if (!h) return;
-  const p = h.point.addScaledVector(ray.ray.direction, 0.06), ax = Math.abs(p.x); if (ax < 2 || p.z > 1.9 || p.y > 12.6) return;
+  const h = ray.intersectObjects(bld).find((q) => q.point.y < plane.constant); if (!h) return;
+  const p = h.point.addScaledVector(ray.ray.direction, 0.06), ax = Math.abs(p.x);
+  if (isEco()) { if (ax < 3 || ax > 8.7 || p.y < 0.2 || p.y > 7.8 || p.z > 0.8 || p.z < -42.8) return; return enter({ f: p.y > E.Y0 + E.H - 0.15 ? 1 : 0, s: Math.sign(p.x), i: Math.max(0, Math.min(E.N - 1, Math.floor(-p.z / E.W))) }); }
+  if (ax < 2 || p.z > 1.9 || p.y > 12.6) return;
   enter({ f: Math.max(0, Math.min(2, Math.floor(p.y / H))), s: Math.sign(p.x), i: Math.max(0, Math.min(N - 1, Math.floor(-p.z / W))) });
 });
 ctl.addEventListener('change', () => wake(2)); ctl.addEventListener('start', () => wake(30));
@@ -173,8 +215,8 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const dayFog = new THREE.Color(0.56, 0.72, 0.84), nFog = new THREE.Color(0.2, 0.17, 0.24), cSun = new THREE.Color(0xfff0d8), cMoon = new THREE.Color(0x7f9ad8);
 function light() { const skyOut = bgOut;
   const n = U.uNight.value; sun.intensity = 3.4 * (1 - n) + 0.55 * n; sun.color.copy(cSun).lerp(cMoon, n); hemi.intensity = 1.25 * (1 - n) + 0.17 * n; S.environmentIntensity = 0.35 * (1 - n) + 0.05 * n; S.fog.color.copy(dayFog).lerp(nFog, n);
-  for (const m of [matsK, matsG]) { m.lit.emissiveIntensity = 0.06 + 1.25 * n; m.lamp.emissiveIntensity = 1.2 + 2.2 * n; }
-  key.intensity = 2.1 * (1 - n) + 0.22 * n; key.color.set(0xfff3e2).lerp(cMoon, n); fill.intensity = 1.55 * (1 - n) + 0.4 * n; I.environmentIntensity = 0.45 * (1 - n) + 0.1 * n; p1.intensity = 5 + 11 * n; p2.intensity = 2.6 + 4 * n; p3.intensity = 2 + 2 * n; skyOut.set('#cfd3d3').lerp(new THREE.Color('#1b1d26'), n);
+  for (const m of glow) { m.lit.emissiveIntensity = 0.06 + 1.25 * n; m.lamp.emissiveIntensity = 1.2 + 2.2 * n; }
+  key.intensity = 2.1 * (1 - n) + 0.22 * n; key.color.set(0xfff3e2).lerp(cMoon, n); fill.intensity = 1.55 * (1 - n) + 0.4 * n; I.environmentIntensity = 0.45 * (1 - n) + 0.1 * n; p1.intensity = 5 + 11 * n; p2.intensity = 2.6 + 4 * n; p3.intensity = 2 + 2 * n; if (isEco()) { p1.intensity *= 0.6; p2.intensity *= 0.5; p3.intensity *= 0.45; fill.intensity *= 0.86; } skyOut.set('#cfd3d3').lerp(new THREE.Color('#1b1d26'), n);
 }
 let last = 0; const skyOut = I.background, skyIn = [new THREE.Color('#9cc3e4'), new THREE.Color('#12172a')];
 function frame(now) {
@@ -188,13 +230,13 @@ function frame(now) {
     cam.position.lerpVectors(fly.p0, fly.o.p, e); const t = fly.t0.clone().lerp(fly.t1, e); cam.lookAt(t); cam.fov = fly.f0 + (fly.o.fov - fly.f0) * e; cam.updateProjectionMatrix(); wake();
     if (fly.t === 1) { const { o, k } = fly; fly = null; ctl.target.copy(o.t); setLimits(o, k); ctl.enabled = true; ctl.update(); }
   } else ctl.update();
-  if (dirty > 0) { dirty--; const inside = V[view].look; I.background = inside ? skyIn[night] : skyOut; R.render(mode === 'room' ? I : S, cam); }
+  if (dirty > 0) { dirty--; const inside = at(view).look; I.background = inside ? skyIn[night] : skyOut; R.render(mode === 'room' ? I : S, cam); }
 }
 addEventListener('resize', layout);
 canvas.addEventListener('webglcontextrestored', () => { R.shadowMap.needsUpdate = true; wake(5); });
 
 setTimeout(() => {
-  const t0 = performance.now(); build(); const t1 = performance.now(); light(); ui(); layout(); go('ensemble', true); R.shadowMap.needsUpdate = true;
+  const t0 = performance.now(); ambience(); show(); const t1 = performance.now(); ui(); layout(); go('ensemble', true); R.shadowMap.needsUpdate = true;
   requestAnimationFrame((t) => { last = t; frame(t); const t2 = performance.now(); R.getContext().finish(); window.__t = { construction: Math.round(t1 - t0), image: Math.round(t2 - t1), gpu: Math.round(performance.now() - t2) }; requestAnimationFrame(() => { $('#load').classList.add('off'); document.documentElement.dataset.ready = '1'; }); });
 }, 30);
-window.__k = { scene: () => (mode === 'room' ? I : S), go, setCut, setNight, setHalf, enter, leave, cam, ctl, R, info: () => R.info.render, get busy() { return !!fly || dirty > 0; } };
+window.__k = { scene: () => (mode === 'room' ? I : S), go, setPlan, setCut, setNight, setHalf, enter, leave, cam, ctl, R, info: () => R.info.render, get busy() { return !!fly || dirty > 0; } };

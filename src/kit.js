@@ -81,6 +81,7 @@ const hexa = () => cv(312, 540, (g, w, h) => {
     g.closePath(); g.fillStyle = '#f1f1ef'; g.fill();
   }
 });
+const tile = () => cv(256, 256, (g, w, h) => { g.fillStyle = '#b5ada0'; g.fillRect(0, 0, w, h); for (const x of [0, 128]) for (const y of [0, 128]) { const v = 226 + rnd() * 10; g.fillStyle = `rgb(${v},${v - 5},${v - 15})`; g.fillRect(x + 1, y + 1, 126, 126); } speck(g, w, h, 900, 0.05); });
 const stone = () => cv(512, 512, (g, w, h) => {
   g.fillStyle = '#b9b9b6'; g.fillRect(0, 0, w, h);
   for (let y = 0; y < 16; y++) {
@@ -170,7 +171,12 @@ const patch = (m, ao, lamps) => {
         occ=mix(occ,1.,.65*step(uOpen,vP.y));
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;
         reflectedLight.directDiffuse*=mix(1.,occ,.25);
-        ${lamps ? `{
+        ${lamps === 'eco' ? `{
+          vec3 p=vP+nn*.03; float ax=abs(p.x); float fl=floor((p.y-.3)/3.1); float dy=2.86-(p.y-.3-3.1*fl);
+          if(p.y>.25&&p.y<6.5){ float m=step(3.0,ax)*step(ax,4.6)*step(-42.1,p.z)*step(p.z,.1);
+            vec3 L=vec3((3.8-ax)*sign(p.x),dy,mod(-p.z,3.)-1.5); float d=length(L); float l=m*max(dot(nn,L/d),0.)/(1.+d*d*.4);
+            reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.74,.44)*l*mix(.35,2.2,uNight)*uLamp; }
+          }` : lamps ? `{
           vec3 p=vP+nn*.03; float ax=abs(p.x); float fl=floor(p.y/4.2);
           float dy=3.8-(p.y-4.2*fl);
           if(p.y>0.&&p.y<12.6){
@@ -284,7 +290,7 @@ let T;
 export function materials(ao, lamps, plane) {
   T ??= {
     paver: tex(paver(), 2.4), wood: tex(wood('#a9561f', '#4a1d05'), 0.9, 1.8), oak: tex(wood('#c98a45', '#7d4a18'), 0.8, 1.6), pale: tex(wood('#c9b08d', '#8a6f4c'), 0.8, 1.6),
-    plank: tex(plank(), 1.6), marble: tex(marble(), 1.5), hexa: tex(hexa(), 0.45, 0.78), stone: tex(stone(), 1.8), stucco: tex(stucco(), 2), asphalt: tex(asphalt(), 5), grass: tex(grass(), 5),
+    plank: tex(plank(), 1.6), marble: tex(marble(), 1.5), hexa: tex(hexa(), 0.45, 0.78), tile: tex(tile(), 0.8), stone: tex(stone(), 1.8), stucco: tex(stucco(), 2), asphalt: tex(asphalt(), 5), grass: tex(grass(), 5),
     brick: tex(brick(), 0.8), roof: tex(roofTile(), 2.2), roster: tex(roster(), 0.4), frond: tex(frond(), 1), leaves: tex(leaves(), 1), art0: tex(art(0), 1), art1: tex(art(1), 1),
   };
   const S = (o, solid = true) => {
@@ -297,7 +303,7 @@ export function materials(ao, lamps, plane) {
   return {
     paint: S({ map: T.stucco }), gloss: S({ roughness: 0.22, metalness: 0.05 }), metal: S({ roughness: 0.38, metalness: 0.75 }), iron: S({ roughness: 0.5, metalness: 0.3 }),
     wood: S({ map: T.wood, roughness: 0.5 }), oak: S({ map: T.oak, roughness: 0.5 }), pale: S({ map: T.pale, roughness: 0.6 }), stone: S({ map: T.stone }), brick: S({ map: T.brick }), roof: S({ map: T.roof }),
-    marble: S({ map: T.marble, roughness: 0.25 }), plank: S({ map: T.plank, roughness: 0.55 }), hexa: S({ map: T.hexa, roughness: 0.35 }),
+    marble: S({ map: T.marble, roughness: 0.25 }), plank: S({ map: T.plank, roughness: 0.55 }), hexa: S({ map: T.hexa, roughness: 0.35 }), tile: S({ map: T.tile, roughness: 0.35 }),
     paver: S({ map: T.paver, roughness: 0.75 }), asphalt: S({ map: T.asphalt, roughness: 0.95 }), grass: S({ map: T.grass, roughness: 1 }),
     glass: S({ roughness: 0.08, metalness: 0.2 }), lit: S({ roughness: 0.4, emissive: 0xffc67a, emissiveIntensity: 0.1 }), lamp: S({ emissive: 0xffe2b0, emissiveIntensity: 1.6 }),
     fabric: S({ roughness: 1 }), roster: leaf({ map: T.roster }), frond: leaf({ map: T.frond }), leaves: leaf({ map: T.leaves }),
