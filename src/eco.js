@@ -25,6 +25,8 @@ export const ROOMS = { a: CFG.a.rooms, b: CFG.b.rooms };
 export const roomIndex = (f, r, i) => E.seq[f].findIndex(([a, b]) => a === r && b === i) + 1;
 export function configure(k) { E = CFG[k]; ({ W: WW, D: DD, N, IN, Z0, PARK, HW, REAR } = E); return E; }
 configure('a');
+// commerces au rez-de-chaussée du terrain UNRI, tous sauf un dans la moitié construite en premier (A, s = -1)
+export const shopAt = (s, r) => (E !== CFG.b ? null : s < 0 ? (r < 0 ? 'warung' : 'air') : r > 0 ? 'warung' : null);
 // gabarit → cotes réelles : on déplace les blocs de meubles sans les déformer
 const su = (u) => (u >= 1.6 ? u + WW - W : u), sv = (v) => (v >= 1.4 ? v + DD - D : v);
 export const inRoom = (u, y, v) => [su(u) - WW / 2, y, DD / 2 - sv(v)];
@@ -75,7 +77,7 @@ export function eco() {
       }
       for (const r of [-1, 1]) {
         for (let i = 0; i < N; i++) {
-          const kind = use(f, r, i), flip = i % 2;
+          const kind = use(f, r, i), coin = kind === 'laundry' && E === CFG.b && s < 0, dry = kind === 'laundry' && E === CFG.b && s > 0, flip = i % 2;
           const plan = kind === 'room' ? [su, sv] : kind === 'stairs' ? [(u) => (u * WW) / W, (v) => (v > 0.79 ? v + DD - D : v)] : [(u) => (u * WW) / W, (v) => (v * DD) / D];
           const map = (u, q, v) => { u = plan[0](u); if (flip) u = WW - u; return [c + r * (IN + plan[1](v)), y + q, r > 0 ? Z0 - (i + 1) * WW + u : Z0 - i * WW - u]; };
           const b = (k, u0, y0, v0, u1, y1, v1, col, o) => B.box(k, ...map(u0, y0, v0), ...map(u1, y1, v1), col, o), t = 0.12, w = D - t;
@@ -108,6 +110,10 @@ export function eco() {
               for (const v of [1.3, 1.85, 2.4]) { b('gloss', 0.14, 0.88, v, 0.56, 0.95, v + 0.48, '#17191a'); for (const q of [0.13, 0.36]) { const m = map(0.35, 0.965, v + q); B.geo('iron', cyl(0.08, 0.03, 14), M4(...m), '#4a4d50'); } }
               b('gloss', 1.95, 0, 3.12, 2.58, 1.8, 3.76, '#d5d8da'); b('pale', 2.12, 0.72, 0.9, 2.59, 0.77, 2.9); for (const v of [0.95, 2.8]) b('iron', 2.2, 0, v, 2.25, 0.72, v + 0.05, C.dark);
               for (const v of [1.15, 1.8, 2.45]) { const m = map(1.85, 0.22, v + 0.1); B.geo('gloss', cyl(0.15, 0.44, 16), M4(...m), C.yellow); }
+            } else if (coin) { // laverie en libre-service : 4 colonnes laveuse + séchante, banc, table à plier
+              for (let q = 0; q < 4; q++) { const v = 0.55 + q * 0.83; for (const y0 of [0, 0.98]) { b('gloss', 1.86, y0, v, 2.58, y0 + 0.95, v + 0.76, y0 ? '#f4f5f5' : '#dfe5e8'); const m = map(1.85, y0 + 0.42, v + 0.38); B.geo('metal', cyl(0.27, 0.04, 28), M4(...m, Math.PI / 2), '#aeb6ba'); B.geo('glass', cyl(0.21, 0.06, 28), M4(...m, Math.PI / 2), '#3d4a52'); b('gloss', 1.845, y0 + 0.78, v + 0.1, 1.86, y0 + 0.88, v + 0.66, C.door, false); } }
+              b('pale', 0.3, 0.42, 1.5, 0.66, 0.47, 3.6); for (const v of [1.6, 3.45]) b('iron', 0.42, 0, v, 0.48, 0.42, v + 0.06, C.dark);
+            } else if (dry) { for (const u of [0.5, 1, 1.5, 2, 2.4]) { b('iron', u, 2.1, 0.5, u + 0.012, 2.112, 3.6, '#d9d9d6', false); for (let q = 0; q < 4; q++) b('fabric', u, 1.4 + rnd() * 0.25, 0.7 + q * 0.72, u + 0.012, 2.1, 1.25 + q * 0.72, ['#f3f0e8', '#3f7fa6', '#c94f3d', '#e6bd4a'][(q + Math.round(u * 2)) % 4], false); }
             } else { // buanderie
               for (let q = 0; q < 5; q++) { const v = 0.4 + q * 0.67; b('gloss', 0.06, 0, v, 0.64, 0.86, v + 0.6, '#eceeef'); b('glass', 0.64, 0.24, v + 0.13, 0.65, 0.6, v + 0.47, '#4a565e', false); }
               for (const u of [1.5, 1.85, 2.2]) { b('iron', u, 2.1, 0.7, u + 0.012, 2.112, 3.6, '#d9d9d6', false); for (let q = 0; q < 4; q++) b('fabric', u, 1.45 + rnd() * 0.2, 0.8 + q * 0.7, u + 0.012, 2.1, 1.35 + q * 0.7, ['#f3f0e8', '#3f7fa6', '#c94f3d', '#e6bd4a'][(q + i) % 4], false); }
@@ -122,7 +128,17 @@ export function eco() {
         }
         // pignon sur rue : enduit, claustra, bandeau
         if (f) { const a = r * IN, e = r * HW; X('paint', a, y - 0.15, Z0, e, top + 0.15, Z0 + 0.1, f === 1 ? C.yellow : C.wall); X('paint', a, y - 0.3, Z0, e, y, Z0 + 0.16, C.trim); X('roster', r * 1.75, y + 0.95, Z0 + 0.11, r * 2.95, y + 2.15, Z0 + 0.13, '#ffffff', false); }
-        else { X('paint', r * IN, Y0, zp, r * HW, top, zp + 0.1, C.wall); X('paint', r * HW, -0.12, Z0, r * (HW - 0.12), top, zp, C.wall); for (const z of [Z0 - 0.02, zp + 0.3]) X('paint', r * IN, -0.12, z, r * (IN + 0.22), top, z - 0.22, C.trim); X('paint', r * (HW - 0.22), -0.12, Z0 - 0.02, r * HW, top, Z0 - 0.24, C.trim); }
+        else {
+          if (E === CFG.b && s < 0 && r > 0) { X('paint', IN, Y0, zp, HW, Y0 + 0.5, zp + 0.1, C.door); X('paint', IN, Y0 + 2.2, zp, HW, top, zp + 0.1, C.wall); for (const x of [IN, IN + 1.05, IN + 2.15, HW - 0.12]) X('iron', x, Y0 + 0.5, zp, x + 0.06, Y0 + 2.2, zp + 0.08, C.trim); X('clear', IN, Y0 + 0.5, zp + 0.03, HW, Y0 + 2.2, zp + 0.05, '#dff0f0', false); B.quad('sign0', [c + IN + 0.1, Y0 + 2.27, zp + 0.13], [3, 0, 0], [0, 0.5, 0]); }
+          else X('paint', r * IN, Y0, zp, r * HW, top, zp + 0.1, C.wall);
+          const shop = shopAt(s, r), sx = Math.min(r * IN, r * HW), zb = Z0 - WW;
+          if (shop) { // local de 3 × 3,3 m sous l'étage, ouvert sur la rue
+            X('tile', sx, -0.12, Z0, sx + DD, 0.02, zb); X('paint', sx, 0, zb, sx + DD, top, zb + 0.1, C.trim); X('paint', r * IN, 0, Z0, r * (IN + 0.1), top, zb, C.wall); X('paint', sx, 2.5, Z0, sx + DD, top, Z0 + 0.1, C.wall); X('metal', sx + 0.1, 2.36, Z0 - 0.12, sx + DD - 0.1, 2.52, Z0 + 0.06, '#aab0b3');
+            B.quad(shop === 'air' ? 'sign2' : 'sign1', [c + sx + 0.15, 2.56, Z0 + 0.12], [3, 0, 0], [0, 0.5, 0]); X('lamp', sx + 1.3, top - 0.04, Z0 - 1.3, sx + 2, top - 0.01, Z0 - 1.6, '#ffffff', false);
+            for (let q = 0; q < 6; q++) X('fabric', sx + 0.1 + q * 0.52, 2.3 - 0.02, Z0 + 0.1, sx + 0.1 + (q + 1) * 0.52, 2.34, Z0 + 0.95, q % 2 ? '#fbf8f0' : shop === 'air' ? '#1f6f9e' : '#b9381f');
+            if (shop === 'air') { for (let q = 0; q < 3; q++) B.geo('gloss', cyl(0.26, 1.5, 20), M4(c + sx + 0.6 + q * 0.75, 0.78, zb + 0.5), '#b9c4ca'); X('gloss', sx + 0.4, 0, Z0 - 0.9, sx + 2.9, 0.9, Z0 - 1.4, '#e8eef0'); for (let q = 0; q < 6; q++) B.geo('glass', cyl(0.14, 0.42, 14), M4(c + sx + 0.62 + q * 0.42, 1.12, Z0 - 1.15), '#5fa9d8'); }
+            else { X('pale', sx + 0.3, 0, Z0 - 0.5, sx + 2.4, 0.95, Z0 - 0.95); for (const y0 of [0.5, 1.05, 1.6]) { X('pale', sx + 0.2, y0, zb + 0.12, sx + 3.1, y0 + 0.04, zb + 0.5); for (let q = 0; q < 13; q++) X('fabric', sx + 0.28 + q * 0.21, y0 + 0.04, zb + 0.18, sx + 0.42 + q * 0.21, y0 + 0.2 + rnd() * 0.18, zb + 0.42, ['#c9a21d', '#b9381f', '#2f6a3c', '#1f3d7a', '#e8e3d6'][(q * 3 + Math.round(y0 * 4)) % 5]); } X('gloss', sx + 2.55, 0, Z0 - 1.5, sx + 3.15, 1.8, Z0 - 2.1, '#c9302a'); }
+          } X('paint', r * HW, -0.12, Z0, r * (HW - 0.12), top, zp, C.wall); for (const z of [Z0 - 0.02, zp + 0.3]) X('paint', r * IN, -0.12, z, r * (IN + 0.22), top, z - 0.22, C.trim); X('paint', r * (HW - 0.22), -0.12, Z0 - 0.02, r * HW, top, Z0 - 0.24, C.trim); }
       }
       if (!f) { X('paint', -HW, top, Z0, -IN, top + 0.12, zp, C.trim); X('paint', IN, top, Z0, HW, top + 0.12, zp, C.trim); for (const z of [1, -2.2, -5.4]) for (const x of [-2.8, 2.8]) X('lamp', x - 0.3, top - 0.03, z, x + 0.3, top, z + 0.12, '#ffffff', false); }
       for (let i = 0; i < N; i++) B.geo('lamp', cyl(0.07, 0.03, 12), M4(c, top - 0.02 + (f === FLOORS - 1 ? 0.2 : 0), Z0 - (i + 0.5) * WW));
@@ -145,12 +161,12 @@ export function eco() {
 
     /* ----- parcelle et motos ----- */
     Y('paver', -HW, -0.5, 8, HW, -0.12, REAR - 0.15); for (const x of [-HW, HW - 0.1]) Y('paint', x, -0.12, 8, x + 0.1, 1.95, Z0, '#ddd5c4');
-    for (const q of [-1, 1]) { Y('paint', q * 2.7, -0.12, 7.88, q * HW, 1.35, 8, '#ddd5c4'); Y('paint', q * 2.7, -0.12, 7.8, q * 2.98, 1.75, 8.05, C.yellow); }
-    for (let x = 3; x < HW - 0.2; x += 0.14) Y('iron', x, 0.05, 7.72, x + 0.03, 1.5, 7.75, C.dark, false); for (const y of [0.05, 0.75, 1.47]) Y('iron', 3, y, 7.71, HW - 0.15, y + 0.05, 7.76, C.dark, false);
+    for (const q of [-1, 1]) if (!shopAt(s, q)) { Y('paint', q * 2.7, -0.12, 7.88, q * HW, 1.35, 8, '#ddd5c4'); Y('paint', q * 2.7, -0.12, 7.8, q * 2.98, 1.75, 8.05, C.yellow); }
+    if (!shopAt(s, 1)) for (let x = 3; x < HW - 0.2; x += 0.14) Y('iron', x, 0.05, 7.72, x + 0.03, 1.5, 7.75, C.dark, false); if (!shopAt(s, 1)) for (const y of [0.05, 0.75, 1.47]) Y('iron', 3, y, 7.71, HW - 0.15, y + 0.05, 7.76, C.dark, false);
     const cols = ['#b01820', '#1c1d20', '#e8e8e6', '#26508f', '#b9bcbe', '#1c1d20', '#d58a12'], place = (x, z, ry, k) => { motos++; Y('paint', x - 0.85, -0.12, z + 0.35, x + 0.85, -0.115, z + 0.33, '#f0ede4', false); if (rnd() > 0.12) moto(G, c + x, z, ry, cols[k % 7]); };
-    for (let i = 0; 7.1 - i * 0.72 > zp + 0.4; i++) { place(1.05 - HW, 7.1 - i * 0.72, Math.PI, i * 3 + 1); place(HW - 1.05, 7.1 - i * 0.72, 0, i * 5); }
+    for (let i = 0; 7.1 - i * 0.72 > zp + 0.4; i++) { const z = 7.1 - i * 0.72, free = (r) => !shopAt(s, r) || z < Z0 - WW - 0.45 || z > 5.5; if (free(-1)) place(1.05 - HW, z, Math.PI, i * 3 + 1); if (free(1)) place(HW - 1.05, z, 0, i * 5); }
     for (let i = 0; 4.6 - i * 0.72 > zp + 1.7; i++) place(0, 4.6 - i * 0.72, 0, i * 4 + 2);
-    MOTOS = motos; wings.push(B); yards.push(G);
+    MOTOS = s < 0 ? motos : MOTOS + motos; wings.push(B); yards.push(G);
   }
   /* ----- alentours, et mur + terrain nu quand il n'y a qu'une aile ----- */
   const Z = new Batch(), one = new Batch(), LX = 2 * HW, BK = REAR - 0.15;

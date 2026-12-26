@@ -138,6 +138,7 @@ const leaves = () => cv(256, 256, (g, w, h) => {
     g.beginPath(); g.ellipse(0, 0, 15, 6, 0, 0, 7); g.fill(); g.restore();
   }
 });
+const sign = (t, bg, fg) => cv(768, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = '600 84px "Barlow Condensed", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 5, w - 50); });
 const art = (k) => cv(256, 340, (g, w, h) => {
   g.fillStyle = '#efece6'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) {
@@ -292,6 +293,7 @@ export function materials(ao, lamps, plane) {
     paver: tex(paver(), 2.4), wood: tex(wood('#a9561f', '#4a1d05'), 0.9, 1.8), oak: tex(wood('#c98a45', '#7d4a18'), 0.8, 1.6), pale: tex(wood('#c9b08d', '#8a6f4c'), 0.8, 1.6),
     plank: tex(plank(), 1.6), marble: tex(marble(), 1.5), hexa: tex(hexa(), 0.45, 0.78), tile: tex(tile(), 0.8), stone: tex(stone(), 1.8), stucco: tex(stucco(), 2), asphalt: tex(asphalt(), 5), grass: tex(grass(), 5),
     brick: tex(brick(), 0.8), roof: tex(roofTile(), 2.2), roster: tex(roster(), 0.4), frond: tex(frond(), 1), leaves: tex(leaves(), 1), art0: tex(art(0), 1), art1: tex(art(1), 1),
+    sign0: tex(sign('LAUNDRY KOIN', '#1f6b57', '#ffffff'), 3, 0.5), sign1: tex(sign('WARUNG', '#b9381f', '#ffffff'), 3, 0.5), sign2: tex(sign('AIR MINUM', '#1f6f9e', '#ffffff'), 3, 0.5),
   };
   const S = (o, solid = true) => {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: solid ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide, ...o });
@@ -307,6 +309,6 @@ export function materials(ao, lamps, plane) {
     paver: S({ map: T.paver, roughness: 0.75 }), asphalt: S({ map: T.asphalt, roughness: 0.95 }), grass: S({ map: T.grass, roughness: 1 }),
     glass: S({ roughness: 0.08, metalness: 0.2 }), lit: S({ roughness: 0.4, emissive: 0xffc67a, emissiveIntensity: 0.1 }), lamp: S({ emissive: 0xffe2b0, emissiveIntensity: 1.6 }),
     clear: Object.assign(shell({ roughness: 0.15, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide })), fabric: S({ roughness: 1 }), roster: leaf({ map: T.roster }), frond: leaf({ map: T.frond }), leaves: leaf({ map: T.leaves }),
-    shell: shell({ map: T.stucco }), shellMarble: shell({ map: T.marble, roughness: 0.25 }), art0: shell({ map: T.art0 }), art1: shell({ map: T.art1 }), glow: shell({ emissive: 0xffffff, emissiveIntensity: 0.75 }),
+    shell: shell({ map: T.stucco }), shellMarble: shell({ map: T.marble, roughness: 0.25 }), art0: shell({ map: T.art0 }), art1: shell({ map: T.art1 }), sign0: shell({ map: T.sign0 }), sign1: shell({ map: T.sign1 }), sign2: shell({ map: T.sign2 }), glow: shell({ emissive: 0xffffff, emissiveIntensity: 0.75 }),
   };
 }

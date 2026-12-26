@@ -23,6 +23,7 @@ h1,#rname{font:600 29px/.95 "Barlow Condensed",Barlow,sans-serif;letter-spacing:
 #lang button{width:46px;border-radius:13px;color:var(--soft);font-size:15px}#lang button[aria-pressed=true]{background:var(--well);color:var(--ink);font-weight:600}
 #top>div{transition:opacity .2s}
 [data-plan=video] .pe,[data-plan^=eco] .pv{display:none!important}
+[data-plan=eco136] .pk,body:not([data-plan=eco136]) .pl{display:none!important}
 [data-plan^=eco] .act.r{flex:1}
 [data-mode=kost] #rt,[data-mode=room] #kt,[data-mode=kost] .r,[data-mode=room] .k{display:none!important}
 #dock{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom)*.6 + 10px);background:var(--panel);border-radius:20px;padding:10px;transition:background .3s;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;box-shadow:0 8px 30px rgb(20 30 40/.22)}
@@ -69,7 +70,7 @@ button:active{transform:scale(.97)}
 <div id="dock">
   <div class="seg k" role="group" aria-label="Version"><button data-plan="video" data-t="planvideo">Vidéo 72 ch.</button><button data-plan="eco82" data-t="planeco82">Max 82 ch.</button><button data-plan="eco136" data-t="planeco136">UNRI 136 ch.</button></div>
   <div class="facts k"></div>
-  <div class="views k" role="group" aria-label="Points de vue"><button data-view="ensemble" data-t="viewensemble">Ensemble</button><button data-view="rue" data-t="viewrue">Rue</button><button data-view="cour" data-t="viewcour">Cour</button><button data-view="coursive" data-t="viewcoursive">Coursive</button><button data-view="dapur" class="pe" data-t="viewdapur">Cuisine</button><button class="pv" data-view="passerelle" data-t="viewpasserelle">Pont</button></div>
+  <div class="views k" role="group" aria-label="Points de vue"><button data-view="ensemble" data-t="viewensemble">Ensemble</button><button data-view="rue" data-t="viewrue">Rue</button><button data-view="cour" data-t="viewcour">Cour</button><button data-view="coursive" data-t="viewcoursive">Coursive</button><button data-view="dapur" class="pe pk" data-t="viewdapur">Cuisine</button><button data-view="laverie" class="pl" data-t="viewlaverie">Laverie</button><button class="pv" data-view="passerelle" data-t="viewpasserelle">Pont</button></div>
   <div class="views r" role="group" aria-label="Pièces"><button data-view="maquette" data-t="viewmaquette">Maquette</button><button class="pe" data-view="chambre" data-t="viewchambre">Chambre</button><button class="pe" data-view="bureau" data-t="viewbureau">Bureau</button><button class="pv" data-view="salon" data-t="viewsalon">Salon</button><button class="pv" data-view="cuisine" data-t="viewcuisine">Cuisine</button><button class="pv" data-view="mezzanine" data-t="viewmezzanine">Lit</button><button data-view="eau" data-t="vieweau">Eau</button><button class="pv" data-view="linge" data-t="viewlinge">Linge</button></div>
   <div class="row">
     <div class="seg k cut" role="group" aria-label="Couper le bâtiment à un étage"><button data-cut="-1" data-t="cut-1">Entier</button><button data-cut="2" data-t="cut2">2e</button><button data-cut="1" data-t="cut1">1er</button><button data-cut="0" data-t="cut0">RDC</button></div>

@@ -34,3 +34,8 @@ Avec ces médianes : rendement net 10,0 % terrain compris (8,2 % à 70 % loué),
 Même code que la version max, gabarit `b` dans `CFG` (`src/eco.js`) : deux moitiés jumelles de 8,5 m, travées de 3 m × 3,3 m, couloirs de 1,9 m, 68 chambres par moitié, 98 places de moto. Constructible en deux tranches.
 Travaux 9,5 miliar (2 × 922 m² comptés × 4,75 jt × 1,08), terrain 900 jt affiché ; loyer 1,1 jt, 85 % loué, 25 % de charges : 10,0 % net ; première moitié seule 9,3 % ; à 70 % loué 8,2 %.
 Le plan « 164 » n'a plus de bouton ; le lien `?plan=eco164` marche encore.
+
+### Commerces du terrain UNRI
+
+Laverie en libre-service dans la buanderie de la moitié A (aucune chambre perdue), séchoir à linge en B, 2 locaux et 1 point d'eau potable côté rue (`shopAt`). Parking ramené de 98 à 74 motos.
+Gains nets estimés : laverie 5,3 jt/mois (dont une bonne moitié du quartier, 2,5 sans), locaux 0,9 jt chacun, eau 1,5 jt ; mise 277 jt. Rendement 10,6 % (10,4 % si seuls les locataires utilisent la laverie, 8,7 % à 70 % loué) ; moitié A seule 10,3 %.
