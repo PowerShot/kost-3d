@@ -1,13 +1,20 @@
-// Version économique pour Pekanbaru : chambres de 3 × 4 m avec salle d'eau, 2 niveaux, une aile (28) ou deux (56).
-// Même repère que build.js. Sol des chambres surélevé de 42 cm au-dessus de la cour (pluies fortes).
+// Version « maximum de chambres » pour Pekanbaru. Un bloc = 10 × 50 m : deux rangées face à face, 3 niveaux.
+// Bloc s = -1 : x de -10 à 0 ; bloc s = 1 : x de 0 à 10. Dans un bloc, r = rangée (-1 gauche, 1 droite), i = travée depuis la rue.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Batch, M4, rnd } from './kit.js';
 import { cyl, shrub, palm, moto, house } from './build.js';
 
-export const E = { H: 3.1, W: 3, D: 4, N: 14, Y0: 0.3, floors: 2 };
-const { H, W, D, N, Y0 } = E, LEN = N * W, IN = 4.5, OUT = IN + D, GA = 3.1, h = H - 0.15;
+export const E = { H: 3, W: 2.65, D: 3.9, N: 17, Y0: 0.3, IN: 1.1, Z0: 3, F: 3 };
+const { H, W, D, N, Y0, IN, Z0, F: FLOORS } = E, REAR = Z0 - N * W, h = H - 0.15, WALK = 0.55, PARK = 5;
 const C = { wall: '#ece5d6', base: '#6d6a64', trim: '#fbf8f0', door: '#1f6b57', dark: '#23292a', yellow: '#eab02c', roof: '#d9dcda' };
+
+// à quoi sert chaque travée : c'est la seule source du nombre de chambres
+export const use = (f, r, i) => (r < 0 && i === 6) || (r > 0 && i === 14) ? 'stairs' : r < 0 && i === 11 ? 'kitchen' : f === 0 && i < PARK ? 'park' : f === 0 && r > 0 && i === PARK ? 'laundry' : 'room';
+const seq = [0, 1, 2].map((f) => [-1, 1].flatMap((r) => Array.from({ length: N }, (_, i) => [r, i]).filter(([a, i]) => use(f, a, i) === 'room')));
+export const ROOMS = seq.reduce((n, a) => n + a.length, 0);
+export const roomIndex = (f, r, i) => seq[f].findIndex(([a, b]) => a === r && b === i) + 1;
+export let MOTOS = 0;
 
 /* ---------- mobilier : u = largeur, y = hauteur, v = profondeur depuis la coursive ---------- */
 function furnish(B, map, full) {
@@ -16,98 +23,116 @@ function furnish(B, map, full) {
     if (!full) return b('fabric', u0, y0, v0, u1, y1, v1, c);
     B.geo('fabric', new RoundedBoxGeometry(u1 - u0, y1 - y0, v1 - v0, 4, r), M4(...map((u0 + u1) / 2, (y0 + y1) / 2, (v0 + v1) / 2)), c);
   };
-  // lit d'une personne, rangement dessous
-  b('pale', 0.08, 0.05, 0.34, 1.06, 0.34, 2.38); soft(0.1, 0.32, 0.36, 1.04, 0.52, 2.36, '#f4f1ea');
-  soft(0.07, 0.36, 0.34, 1.07, 0.57, 1.72, '#2f7d8c', 0.08); soft(0.24, 0.5, 1.92, 0.9, 0.64, 2.3, '#fbfaf6', 0.06);
-  // armoire, bureau, chaise
-  b('pale', 2.42, 0.06, 1.12, 2.92, 2.05, 2.02); b('pale', 2.42, 2.05, 1.12, 2.92, 2.08, 2.02, '#a98f6a');
-  b('pale', 2.4, 0.7, 2.42, 2.92, 0.74, 3.62); b('pale', 2.44, 0, 2.44, 2.9, 0.7, 2.48); b('pale', 2.44, 0, 3.56, 2.9, 0.7, 3.6);
-  b('gloss', 1.94, 0.42, 2.82, 2.32, 0.46, 3.2, C.yellow); b('gloss', 1.94, 0.6, 2.82, 1.97, 0.86, 3.2, C.yellow);
-  for (const [u, v] of [[1.96, 2.84], [2.28, 2.84], [1.96, 3.16], [2.28, 3.16]]) b('iron', u, 0, v, u + 0.02, 0.42, v + 0.02, C.dark, false);
-  // salle d'eau 1,25 × 1,5 m
-  b('paint', 0, 0, 2.5, 1.3, 2.3, 2.58, C.trim); b('paint', 1.22, 0, 2.5, 1.3, 2.3, 2.78, C.trim); b('paint', 1.22, 0, 3.44, 1.3, 2.3, D, C.trim); b('paint', 1.22, 2.02, 2.7, 1.3, 2.3, 3.5, C.trim);
-  b('gloss', 0.42, 0, 3.4, 0.78, 0.4, 3.82, '#ffffff'); b('gloss', 0.4, 0.38, 3.76, 0.8, 0.78, 3.95, '#ffffff');
-  b('gloss', 0.04, 0.72, 2.64, 0.4, 0.86, 3.0, '#ffffff');
+  // lit de 90 à côté de la salle d'eau, tiroirs dessous, placard au-dessus de la tête
+  b('pale', 1.64, 0.05, 1.74, 2.59, 0.34, 3.76); soft(1.65, 0.32, 1.75, 2.58, 0.52, 3.75, '#f4f1ea');
+  soft(1.63, 0.36, 1.73, 2.6, 0.57, 2.95, '#2f7d8c', 0.08); soft(1.78, 0.5, 3.3, 2.44, 0.64, 3.68, '#fbfaf6', 0.06);
+  b('pale', 1.33, 1.85, 3.4, 2.59, 2.5, 3.77);
+  // bureau sous la fenêtre, chaise, armoire contre la salle d'eau
+  b('pale', 0.07, 0.72, 0.14, 1.4, 0.76, 0.64); b('pale', 0.07, 0, 0.16, 0.11, 0.72, 0.62); b('pale', 1.36, 0, 0.16, 1.4, 0.72, 0.62);
+  b('gloss', 0.62, 0.42, 0.72, 1.0, 0.46, 1.1, C.yellow); b('gloss', 0.62, 0.6, 1.07, 1.0, 0.86, 1.1, C.yellow);
+  for (const [u, v] of [[0.63, 0.73], [0.97, 0.73], [0.63, 1.07], [0.97, 1.07]]) b('iron', u, 0, v, u + 0.02, 0.44, v + 0.02, C.dark, false);
+  b('pale', 0.06, 0.05, 1.46, 0.56, 2.2, 2.08);
+  // salle d'eau 1,2 × 1,2 m, gaine d'air derrière
+  b('paint', 0.05, 0, 2.1, 0.62, 2.3, 2.16, C.trim); b('paint', 1.24, 0, 2.1, 1.31, 2.3, 3.78, C.trim); b('paint', 0.62, 2.02, 2.1, 1.24, 2.3, 2.16, C.trim);
+  b('paint', 0.05, 0, 3.38, 1.31, 1.8, 3.43, C.trim); b('paint', 0.05, 2.15, 3.38, 1.31, h, 3.43, C.trim); b('paint', 1.24, 2.3, 3.38, 1.31, h, 3.78, C.trim);
+  b('gloss', 0.12, 0, 2.86, 0.48, 0.4, 3.26, '#ffffff'); b('gloss', 0.1, 0.38, 3.2, 0.5, 0.78, 3.37, '#ffffff');
+  b('gloss', 0.06, 0.72, 2.22, 0.36, 0.86, 2.58, '#ffffff');
 }
 
-/* ---------- les deux ailes ; chaque moitié est un lot à part pour montrer 28 ou 56 chambres ---------- */
+/* ---------- un bloc de 10 m par lot, pour montrer un ou deux terrains ---------- */
 export function eco() {
   const wings = [], yards = [];
   for (const s of [-1, 1]) {
-    const B = new Batch(), G = new Batch();
-    const X = (k, x0, y0, z0, x1, y1, z1, c, o) => B.box(k, s * x0, y0, z0, s * x1, y1, z1, c, o), Y = (k, x0, y0, z0, x1, y1, z1, c, o) => G.box(k, s * x0, y0, z0, s * x1, y1, z1, c, o);
-    const rail = (z0, z1, y) => { X('iron', GA + 0.03, y + 1, z0, GA + 0.09, y + 1.05, z1, C.dark, false); X('iron', GA + 0.04, y + 0.08, z0, GA + 0.08, y + 0.11, z1, C.dark, false); const n = Math.round(Math.abs(z1 - z0) / 0.14); for (let i = 0; i <= n; i++) { const z = z0 + ((z1 - z0) * i) / n; X('iron', GA + 0.05, y, z - 0.008, GA + 0.07, y + 1, z + 0.008, C.dark, false); } };
-    X('paint', GA, -0.12, 0.05, OUT + 0.05, Y0 - 0.03, -LEN - 0.05, C.base);
-    for (let f = 0; f < 2; f++) {
+    const B = new Batch(), G = new Batch(), c = s * 5; let motos = 0;
+    const X = (k, x0, y0, z0, x1, y1, z1, col, o) => B.box(k, c + x0, y0, z0, c + x1, y1, z1, col, o), Y = (k, x0, y0, z0, x1, y1, z1, col, o) => G.box(k, c + x0, y0, z0, c + x1, y1, z1, col, o);
+    const rail = (ax, at, from, to, y) => { // garde-corps le long de z ou de x
+      const p = (a, b, ya, yb, t) => (ax === 'z' ? X('iron', at - t, ya, a, at + t, yb, b, C.dark, false) : X('iron', a, ya, at - t, b, yb, at + t, C.dark, false));
+      const a = Math.min(from, to), b = Math.max(from, to); if (b - a < 0.06) return;
+      p(a, b, y + 1, y + 1.05, 0.025); p(a, b, y + 0.08, y + 0.11, 0.015); const n = Math.max(1, Math.round((b - a) / 0.14)); for (let i = 0; i <= n; i++) { const q = a + ((b - a) * i) / n; p(q - 0.008, q + 0.008, y, y + 1, 0.008); }
+    };
+    const zp = Z0 - PARK * W;
+    X('paint', -5, -0.12, zp, 5, Y0 - 0.03, REAR, C.base); X('paver', -IN, Y0 - 0.03, zp, IN, Y0, REAR, '#e8e2d6'); X('paver', -IN, -0.12, zp + 0.35, IN, 0.09, zp, '#e8e2d6');
+    for (let f = 0; f < FLOORS; f++) {
       const y = Y0 + f * H, top = y + h;
-      X('tile', IN, y - 0.03, 0, OUT, y, -LEN); X('paver', GA, y - 0.03, 0, IN, y, -LEN, '#e8e2d6');
-      if (f) { X('paint', GA, y - 0.15, 0, OUT, y - 0.03, -LEN, C.trim); X('paint', GA - 0.03, y - 0.3, 0.02, GA + 0.12, y, -LEN - 0.02, C.yellow); rail(0, -20, y); rail(-21.2, -LEN, y); }
-      for (let i = 0; i <= N; i += 2) { const z = -i * W + (i ? (i === N ? 0.07 : 0) : -0.07); X('paint', GA, y, z - 0.07, GA + 0.14, top + (f ? 0.1 : 0), z + 0.07, C.trim); }
-      for (let i = 0; i < N; i++) {
-        const map = s > 0 ? (u, q, v) => [IN + v, y + q, -(i + 1) * W + u] : (u, q, v) => [-IN - v, y + q, -i * W - u];
-        const r = (k, u0, y0, v0, u1, y1, v1, c, o) => B.box(k, ...map(u0, y0, v0), ...map(u1, y1, v1), c, o), t = 0.12;
-        // mur côté coursive : jalousies, claustras au-dessus, porte
-        r('paint', 0, 0, 0, 0.4, h, t, C.wall); r('paint', 1.6, 0, 0, 2, h, t, C.wall); r('paint', 2.85, 0, 0, W, h, t, C.wall);
-        r('paint', 0.4, 0, 0, 1.6, 0.95, t, C.wall); r('paint', 0.4, 2.1, 0, 1.6, 2.2, t, C.wall); r('paint', 0.4, 2.55, 0, 2.85, h, t, C.wall); r('paint', 2, 2.1, 0, 2.85, 2.2, t, C.wall);
-        r('roster', 0.4, 2.2, 0.03, 1.6, 2.55, 0.08, '#ffffff', false); r('roster', 2, 2.2, 0.03, 2.85, 2.55, 0.08, '#ffffff', false);
-        const lit = rnd() > 0.35;
-        const louvre = (u0, u1, v) => { for (let q = 0; q < 8; q++) r(lit ? 'lit' : 'glass', u0 + 0.04, 1 + q * 0.135, v, u1 - 0.04, 1.1 + q * 0.135, v + 0.035, lit ? '#cfd8d6' : '#8fa5a6', false); for (const u of [u0, (u0 + u1) / 2 - 0.02, u1 - 0.04]) r('iron', u, 0.95, v - 0.03, u + 0.04, 2.1, v + 0.06, C.trim, false); };
-        louvre(0.4, 1.6, 0.05); r('gloss', 0.36, 0.9, -0.05, 1.64, 0.95, t, C.trim, false);
-        r('gloss', 2.04, 0, 0.03, 2.81, 2.08, 0.08, C.door); r('gloss', 2, 0, -0.01, 2.05, 2.1, 0.13, C.trim); r('gloss', 2.8, 0, -0.01, 2.85, 2.1, 0.13, C.trim); r('metal', 2.12, 1, -0.02, 2.26, 1.03, 0.03, '#d8d8d8', false);
-        const l = map(1.5, h - 0.02, -0.7); B.geo('lamp', cyl(0.07, 0.03, 12), M4(...l));
-        // refends, mur arrière percé : fenêtre + aération de la salle d'eau
-        r('paint', W - 0.05, 0, t, W, h, D, C.trim); r('paint', 0, 0, t, 0.05, h, D, C.trim);
-        const w = D - t; r('paint', 0, 0, w, 0.35, h, D, C.wall); r('paint', 0.35, 0, w, 0.95, 1.8, D, C.wall); r('paint', 0.35, 2.2, w, 0.95, h, D, C.wall); r('paint', 0.95, 0, w, 1.5, h, D, C.wall); r('paint', 1.5, 0, w, 2.7, 0.95, D, C.wall); r('paint', 1.5, 2.1, w, 2.7, 2.2, D, C.wall); r('paint', 1.5, 2.55, w, 2.7, h, D, C.wall); r('paint', 2.7, 0, w, W, h, D, C.wall);
-        r('roster', 0.35, 1.8, w + 0.03, 0.95, 2.2, w + 0.08, '#ffffff', false); r('roster', 1.5, 2.2, w + 0.03, 2.7, 2.55, w + 0.08, '#ffffff', false); louvre(1.5, 2.7, D - 0.08);
-        furnish(B, map, false);
+      if (f) { X('paver', -WALK, y - 0.05, Z0, WALK, y, REAR, '#e8e2d6'); X('paint', -WALK, y - 0.14, Z0, WALK, y - 0.05, REAR, C.trim); rail('x', Z0 - 0.04, -WALK, WALK, y); X('paint', -IN, y - 0.3, Z0 + 0.1, IN, y, Z0 - 0.02, C.yellow); }
+      for (const r of [-1, 1]) {
+        const open = [];
+        for (let i = 0; i < N; i++) {
+          const kind = use(f, r, i), flip = i % 2;
+          const map = (u, q, v) => { if (flip) u = W - u; return [c + r * (IN + v), y + q, r > 0 ? Z0 - (i + 1) * W + u : Z0 - i * W - u]; };
+          const b = (k, u0, y0, v0, u1, y1, v1, col, o) => B.box(k, ...map(u0, y0, v0), ...map(u1, y1, v1), col, o), t = 0.12, w = D - t;
+          const bridge = (u0, u1) => { const z = [map(u0, 0, 0)[2], map(u1, 0, 0)[2]].sort((a, q) => a - q); open.push(z); if (f) X('paver', r * WALK, y - 0.1, z[0], r * IN, y, z[1], '#e8e2d6'); };
+          // plancher : percé au-dessus de l'escalier
+          if (kind === 'stairs' && f) b('paint', 0, -0.15, 0, W, 0, 0.8, '#d4cec1');
+          else if (kind !== 'park') { if (f) b('paint', 0, -0.15, 0, W, -0.03, D, C.trim); b('tile', 0, -0.03, 0, W, 0, D); }
+          // mur mitoyen et refends
+          if (kind === 'park') { if (i % 2 === 0) b('paint', flip ? 0 : 0, -0.42, 0, 0.2, h, 0.2, C.trim); continue; }
+          b('paint', 0, 0, w, W, h, D, C.wall); b('paint', 0, 0, 0, 0.05, h, D, C.trim); b('paint', W - 0.05, 0, 0, W, h, D, C.trim);
+          if (kind === 'room') {
+            bridge(1.62, 2.62);
+            b('paint', 0, 0, 0, 0.2, h, t, C.wall); b('paint', 1.42, 0, 0, 1.68, h, t, C.wall); b('paint', 2.53, 0, 0, W, h, t, C.wall);
+            b('paint', 0.2, 0, 0, 1.42, 0.95, t, C.wall); b('paint', 0.2, 2.1, 0, 1.42, 2.2, t, C.wall); b('paint', 0.2, 2.55, 0, 2.53, h, t, C.wall); b('paint', 1.68, 2.1, 0, 2.53, 2.2, t, C.wall);
+            b('roster', 0.2, 2.2, 0.03, 1.42, 2.55, 0.08, '#ffffff', false); b('roster', 1.68, 2.2, 0.03, 2.53, 2.55, 0.08, '#ffffff', false);
+            const lit = rnd() > 0.35; for (let q = 0; q < 8; q++) b(lit ? 'lit' : 'glass', 0.24, 1 + q * 0.135, 0.05, 1.38, 1.1 + q * 0.135, 0.085, lit ? '#cfd8d6' : '#8fa5a6', false);
+            for (const u of [0.2, 0.79, 1.38]) b('iron', u, 0.95, 0.02, u + 0.04, 2.1, 0.11, C.trim, false);
+            b('gloss', 1.72, 0, 0.03, 2.49, 2.08, 0.08, C.door); b('gloss', 1.68, 0, -0.01, 1.73, 2.1, 0.13, C.trim); b('gloss', 2.48, 0, -0.01, 2.53, 2.1, 0.13, C.trim); b('metal', 1.8, 1, -0.02, 1.94, 1.03, 0.03, '#d8d8d8', false);
+            furnish(B, map, false);
+          } else if (kind === 'stairs') {
+            bridge(0.05, W - 0.05); const tr = 0.26, ri = H / 16;
+            if (f < FLOORS - 1) {
+              for (let q = 0; q < 7; q++) { const v = 0.8 + q * tr; b('paint', 0.06, Math.max(0, (q + 1) * ri - 0.3), v, 1.24, (q + 1) * ri, v + tr, q % 2 ? '#c9c3b6' : '#d4cec1'); const v2 = 2.62 - q * tr; b('paint', 1.4, (q + 9) * ri - 0.3, v2, 2.59, (q + 9) * ri, v2 - tr, q % 2 ? '#c9c3b6' : '#d4cec1'); b('iron', 1.27, (q + 1) * ri, v + 0.12, 1.29, (q + 1) * ri + 0.95, v + 0.14, C.dark, false); b('iron', 1.36, (q + 9) * ri, v2 - 0.14, 1.38, (q + 9) * ri + 0.95, v2 - 0.12, C.dark, false); }
+              b('paint', 0.05, 8 * ri - 0.15, 2.62, W - 0.05, 8 * ri, w, '#d4cec1');
+            }
+            if (f) { b('iron', 0.06, 1, 0.8, 1.3, 1.05, 0.84, C.dark, false); if (f === FLOORS - 1) b('iron', 0.06, 0.5, 0.8, 1.3, 0.53, 0.83, C.dark, false); }
+          } else {
+            bridge(1.3, 2.55); b('paint', 0, 0, 0, 1.25, 0.95, 0.1, C.yellow); b('paint', 0, 2.4, 0, W, h, 0.12, C.wall); b('lamp', 1.2, h - 0.03, 1.7, 1.5, h - 0.005, 2.1, '#ffffff', false);
+            if (kind === 'kitchen') {
+              b('paint', 0.06, 0, 0.3, 0.62, 0.84, 3.76, C.trim); b('gloss', 0.05, 0.84, 0.28, 0.66, 0.88, 3.77, '#3e4446'); b('gloss', 0.05, 0.88, 0.3, 0.07, 1.5, 3.76, '#a9cdc6', false); b('pale', 0.06, 1.55, 0.6, 0.38, 2.1, 3.5);
+              for (const v of [0.45, 2.95]) b('metal', 0.16, 0.885, v, 0.54, 0.9, v + 0.6, '#c8ccce', false);
+              for (const v of [1.3, 1.85, 2.4]) { b('gloss', 0.14, 0.88, v, 0.56, 0.95, v + 0.48, '#17191a'); for (const q of [0.13, 0.36]) { const m = map(0.35, 0.965, v + q); B.geo('iron', cyl(0.08, 0.03, 14), M4(...m), '#4a4d50'); } }
+              b('gloss', 1.95, 0, 3.12, 2.58, 1.8, 3.76, '#d5d8da'); b('pale', 2.12, 0.72, 0.9, 2.59, 0.77, 2.9); for (const v of [0.95, 2.8]) b('iron', 2.2, 0, v, 2.25, 0.72, v + 0.05, C.dark);
+              for (const v of [1.15, 1.8, 2.45]) { const m = map(1.85, 0.22, v + 0.1); B.geo('gloss', cyl(0.15, 0.44, 16), M4(...m), C.yellow); }
+            } else { // buanderie
+              for (let q = 0; q < 5; q++) { const v = 0.4 + q * 0.67; b('gloss', 0.06, 0, v, 0.64, 0.86, v + 0.6, '#eceeef'); b('glass', 0.64, 0.24, v + 0.13, 0.65, 0.6, v + 0.47, '#4a565e', false); }
+              for (const u of [1.5, 1.85, 2.2]) { b('iron', u, 2.1, 0.7, u + 0.012, 2.112, 3.6, '#d9d9d6', false); for (let q = 0; q < 4; q++) b('fabric', u, 1.45 + rnd() * 0.2, 0.8 + q * 0.7, u + 0.012, 2.1, 1.35 + q * 0.7, ['#f3f0e8', '#3f7fa6', '#c94f3d', '#e6bd4a'][(q + i) % 4], false); }
+            }
+          }
+          // gaine d'air de deux salles d'eau voisines : sort en toiture avec un extracteur à vent
+          if (f === FLOORS - 1 && kind === 'room' && flip) { const m = map(W, h + 0.75, 3.5); B.geo('metal', cyl(0.16, 0.9, 16), M4(m[0], m[1], m[2]), '#b9bdc0'); B.geo('metal', new THREE.SphereGeometry(0.25, 14, 10), M4(m[0], m[1] + 0.55, m[2]), '#d3d6d8'); }
+        }
+        // garde-corps de la coursive, ouverts devant chaque pont
+        if (f) { open.sort((a, q) => q[1] - a[1]); let z = Z0; const m = []; for (const o of open) { if (m.length && Math.abs(m[m.length - 1][0] - o[1]) < 0.15) m[m.length - 1][0] = o[0]; else m.push([...o]); } for (const [lo, hi] of m) { rail('z', r * WALK, z, hi, y); for (const q of [lo + 0.02, hi - 0.02]) rail('x', q, r * WALK, r * IN, y); z = lo; } rail('z', r * WALK, z, REAR, y); }
+        // pignon sur rue : enduit, claustra, bandeau
+        if (f) { const a = r * IN, e = r * 5; X('paint', a, y - 0.15, Z0, e, top + 0.15, Z0 + 0.1, f === 1 ? C.yellow : C.wall); X('paint', a, y - 0.3, Z0, e, y, Z0 + 0.16, C.trim); X('roster', r * 1.75, y + 0.95, Z0 + 0.11, r * 2.95, y + 2.15, Z0 + 0.13, '#ffffff', false); X('paint', r * 3.5, y, Z0 + 0.1, r * 3.62, top, Z0 + 0.2, C.trim, false); X('paint', r * 4.2, y, Z0 + 0.1, r * 4.32, top, Z0 + 0.2, C.trim, false); }
+        else { X('paint', r * IN, Y0, zp, r * 5, top, zp + 0.1, C.wall); X('paint', r * 5, -0.12, Z0, r * 4.88, top, zp, C.wall); for (const z of [Z0 - 0.02, zp + 0.3]) X('paint', r * IN, -0.12, z, r * (IN + 0.22), top, z - 0.22, C.trim); X('paint', r * 4.78, -0.12, Z0 - 0.02, r * 5, top, Z0 - 0.24, C.trim); }
       }
+      if (!f) { X('paint', -5, top, Z0, -IN, top + 0.12, zp, C.trim); X('paint', IN, top, Z0, 5, top + 0.12, zp, C.trim); for (const z of [1, -3, -7]) for (const x of [-3, 3]) X('lamp', x - 0.3, top - 0.03, z, x + 0.3, top, z + 0.12, '#ffffff', false); }
+      for (let i = 0; i < N; i++) B.geo('lamp', cyl(0.07, 0.03, 12), M4(c, top - 0.02 + (f === FLOORS - 1 ? 0.2 : 0), Z0 - (i + 0.5) * W));
+      X('paint', -5, y - 0.3, REAR, 5, top + 0.15, REAR - 0.08, C.wall); X('roster', -0.6, y + 1, REAR + 0.02, 0.6, y + 2.2, REAR + 0.03, '#ffffff', false);
     }
-    // pignons, plafond, toit clair à deux pans avec large débord
-    const eave = Y0 + 2 * H, mid = (GA + OUT) / 2, half = (OUT - GA) / 2 + 0.75, rise = 1.25, L = Math.hypot(half, rise), a = Math.atan2(rise, half);
-    X('paint', GA, eave - 0.12, 0, OUT, eave - 0.04, -LEN, C.trim);
-    for (const z of [0, -LEN]) {
-      const d = z ? -0.1 : 0.1; X('paint', IN, Y0, z, OUT, eave - 0.1, z + d, z ? C.wall : C.yellow);
-      const tri = new THREE.Shape(); tri.moveTo(-half + 0.7, 0); tri.lineTo(half - 0.7, 0); tri.lineTo(0, rise * 0.94); tri.closePath();
-      B.geo('paint', new THREE.ExtrudeGeometry(tri, { depth: 0.1, bevelEnabled: false }), M4(s * mid, eave - 0.05, z ? z - 0.1 : 0), C.wall);
-      B.box('roster', s * mid - 0.4, eave + 0.2, z ? z - 0.13 : 0.11, s * mid + 0.4, eave + 0.6, z ? z - 0.12 : 0.13, '#ffffff', false);
-      // selembayung : bois croisés au faîte, signe des maisons malaises de Riau
-      for (const q of [-1, 1]) B.geo('wood', new THREE.BoxGeometry(0.1, 1.25, 0.06), M4(s * mid + q * 0.2, eave + rise + 0.32, z ? z - 0.72 : 0.72, 0, 0, -q * 0.6), '#d8a070');
+    // toit : deux pans clairs vers l'extérieur, lanterneau translucide surélevé au milieu (jour + air chaud qui sort)
+    const eave = Y0 + FLOORS * H, len = Z0 - REAR + 0.9, mz = (Z0 + REAR) / 2 + 0.25, run = 4.15, rise = 0.55, L = Math.hypot(run, rise), a = Math.atan2(rise, run);
+    for (const r of [-1, 1]) {
+      const cx = c + r * (0.85 + run / 2), cy = eave + 0.12 + rise / 2;
+      X('paint', r * IN, eave - 0.15, Z0, r * 5, eave - 0.03, REAR, C.trim);
+      B.geo('paint', new THREE.BoxGeometry(L, 0.06, len), M4(cx, cy, mz, 0, 0, -r * a), C.roof); for (let i = 0; i <= 90; i++) B.geo('paint', new THREE.BoxGeometry(L, 0.035, 0.05), M4(cx, cy + 0.045, Z0 + 0.65 - i * 0.508, 0, 0, -r * a), '#eef0ee');
+      B.occ.push([Math.min(c + r * 0.85, c + r * 5), eave + 0.1, REAR, Math.max(c + r * 0.85, c + r * 5), eave + 0.45, Z0 + 0.6]);
+      for (let i = 0; i <= 8; i++) X('iron', r * 0.98, eave - 0.1, Z0 - 0.1 - i * 5.6, r * 1.04, eave + 1.05, Z0 - 0.16 - i * 5.6, C.dark, false);
+      for (let i = 0; i < 24; i++) X('clear', r * 0.04, eave + 1.06, Z0 + 0.6 - i * 1.9, r * 1.35, eave + 1.09, Z0 + 0.6 - i * 1.9 - 1.87, '#dff0f0', false);
+      X('iron', r * 1.3, eave + 1.0, Z0 + 0.6, r * 1.36, eave + 1.06, REAR, C.dark, false);
     }
-    for (const q of [-1, 1]) {
-      const cx = s * mid + (q * half) / 2, cy = eave + rise / 2 + 0.03;
-      B.geo('paint', new THREE.BoxGeometry(L, 0.06, LEN + 1.4), M4(cx, cy, -LEN / 2, 0, 0, -q * a), C.roof);
-      for (let i = 0; i <= 86; i++) B.geo('paint', new THREE.BoxGeometry(L, 0.035, 0.05), M4(cx + q * Math.sin(a) * 0.04, cy + 0.045, 0.6 - i * 0.503, 0, 0, -q * a), '#eef0ee');
-      B.occ.push([Math.min(s * mid, s * mid + q * half), eave + 0.3, -LEN - 0.7, Math.max(s * mid, s * mid + q * half), eave + 0.75, 0.7]);
-    }
-    B.geo('paint', new THREE.BoxGeometry(0.4, 0.05, LEN + 1.4), M4(s * mid, eave + rise + 0.05, -LEN / 2), '#c9cdcb');
-    // un escalier au milieu de l'aile : jamais plus de 22 m à parcourir
-    const n = 17, zb = -15.4, run = 4.6, x0 = 1.95, x1 = GA;
-    for (let i = 0; i < n; i++) { const za = zb - (run * i) / n, z2 = zb - (run * (i + 1)) / n, y2 = -0.12 + ((i + 1) * (Y0 + H + 0.12)) / n; X('paint', x0, Math.max(-0.12, y2 - 0.3), za, x1, y2, z2, i % 2 ? '#c9c3b6' : '#d4cec1'); X('iron', x0 + 0.03, y2, (za + z2) / 2 - 0.01, x0 + 0.05, y2 + 0.92, (za + z2) / 2 + 0.01, C.dark, false); }
-    const sl = Y0 + H + 0.12; B.geo('iron', new THREE.BoxGeometry(0.05, 0.05, Math.hypot(run, sl)), M4(s * (x0 + 0.04), -0.12 + sl / 2 + 1.02, zb - run / 2, Math.atan2(sl, run), 0, 0), C.dark);
-    X('paint', x0, Y0 + H - 0.15, -20, GA, Y0 + H, -21.2, '#d4cec1'); X('iron', x0, Y0 + H + 1, -20, x0 + 0.05, Y0 + H + 1.05, -21.2, C.dark, false); X('iron', x0, Y0 + H + 1, -21.17, GA, Y0 + H + 1.05, -21.2, C.dark, false);
-    for (let i = 0; i <= 8; i++) { X('iron', x0 + 0.02, Y0 + H, -20 - i * 0.148, x0 + 0.04, Y0 + H + 1, -20.016 - i * 0.148, C.dark, false); X('iron', x0 + i * 0.14, Y0 + H, -21.18, x0 + 0.016 + i * 0.14, Y0 + H + 1, -21.2, C.dark, false); }
-    X('paint', x0 + 0.1, -0.12, -20.9, x0 + 0.24, Y0 + H - 0.15, -21.04, C.trim); for (const z of [-0.4, -14.6, -22.4, -36]) X('paver', GA - 0.45, -0.12, z, GA, 0.09, z - 1.4, '#e8e2d6');
-    // cuisine commune ouverte, au fond de la cour, et réservoir d'eau au-dessus
-    X('tile', 0.25, -0.12, -36.9, 2.85, 0.02, -41.8); for (const x of [0.3, 2.7]) for (const z of [-37, -41.6]) X('iron', x, 0.02, z, x + 0.09, 2.75, z - 0.09, C.dark);
-    X('paint', 0.08, 2.75, -36.5, 2.95, 2.83, -41.95, C.roof);
-    X('paint', 0.3, 0.02, -38, 0.88, 0.84, -41.5, C.trim); X('gloss', 0.28, 0.84, -37.96, 0.92, 0.88, -41.54, '#3e4446'); X('paint', 0.25, 0.88, -38, 0.3, 1.5, -41.5, C.yellow);
-    for (const z of [-38.5, -40.9]) X('metal', 0.4, 0.885, z, 0.78, 0.9, z - 0.55, '#c8ccce', false); for (const z of [-39.45, -40.1]) { X('gloss', 0.4, 0.88, z, 0.8, 0.95, z - 0.55, '#17191a'); for (const q of [0.15, 0.4]) B.geo('iron', cyl(0.08, 0.03, 14), M4(s * 0.6, 0.965, z - q), '#4a4d50'); }
-    X('pale', 1.75, 0.72, -38.2, 2.4, 0.77, -40.2); for (const z of [-38.3, -40.1]) X('iron', 2.05, 0.02, z, 2.1, 0.72, z - 0.05, C.dark); X('pale', 1.4, 0.44, -38.2, 1.62, 0.48, -40.2); X('iron', 1.5, 0.02, -38.4, 1.53, 0.44, -40, C.dark); X('lamp', 1.4, 2.71, -39, 1.6, 2.745, -39.6, '#ffffff', false);
-    for (const x of [0.9, 2.1]) for (const z of [-39.9, -41.3]) X('iron', x, 2.83, z, x + 0.08, 3.6, z - 0.08, C.dark); X('iron', 0.8, 3.6, -39.8, 2.3, 3.68, -41.5, C.dark); B.geo('gloss', cyl(0.62, 1.3, 28), M4(s * 1.55, 4.33, -40.65), '#e2701c'); B.geo('gloss', cyl(0.62, 0.2, 28, 0.25), M4(s * 1.55, 5.08, -40.65), '#e2701c');
+    X('iron', -0.04, eave + 1.0, Z0 + 0.6, 0.04, eave + 1.1, REAR, C.dark, false);
+    for (const q of [-1, 1]) B.geo('wood', new THREE.BoxGeometry(0.1, 1.25, 0.06), M4(c + q * 0.2, eave + 1.35, Z0 + 0.66, 0, 0, -q * 0.6), '#d8a070'); // selembayung
+    for (const z of [-37.4, -39.2]) { X('iron', 2.4, eave + 0.3, z + 0.75, 3.9, eave + 0.95, z - 0.75, '#4a4f52'); B.geo('gloss', cyl(0.72, 1.4, 28), M4(c + 3.15, eave + 1.65, z), '#e2701c'); B.geo('gloss', cyl(0.72, 0.22, 28, 0.28), M4(c + 3.15, eave + 2.46, z), '#e2701c'); }
 
-    /* ----- parcelle ----- */
-    Y('paver', 0, -0.5, 8, 10, -0.12, -42.2); Y('paint', 8.62, -0.12, 0, 9.88, -0.1, -42, '#a9a296', false); // passage arrière : air, lumière, linge
-    Y('paint', 9.88, -0.12, 8, 10, 1.95, -42.2, '#ddd5c4'); Y('paint', 0, -0.12, -42.08, 10, 1.95, -42.2, '#ddd5c4');
-    Y('paint', 3.9, -0.12, 7.88, 10, 1.35, 8, '#ddd5c4'); Y('paint', 0, -0.12, 7.8, 0.28, 1.75, 8.05, C.yellow); Y('paint', 3.75, -0.12, 7.8, 4.03, 1.75, 8.05, C.yellow);
-    for (let x = 4.1; x < 7.4; x += 0.14) Y('iron', x, 0.05, 7.72, x + 0.03, 1.5, 7.75, C.dark, false); for (const y of [0.05, 0.75, 1.47]) Y('iron', 4.1, y, 7.71, 7.4, y + 0.05, 7.76, C.dark, false);
-    // abri motos : une place par chambre (22 ici, le reste dans la cour)
-    Y('paint', 3.95, 2.35, 7.5, 9.86, 2.42, 0.85, C.roof); for (const x of [4.05, 6.9, 9.7]) for (const z of [1, 7.3]) Y('iron', x, -0.12, z, x + 0.07, 2.35, z + 0.07, C.dark);
-    const cols = ['#b01820', '#1c1d20', '#e8e8e6', '#26508f', '#b9bcbe', '#1c1d20', '#d58a12'];
-    for (let i = 0; i < 11; i++) { if (rnd() > 0.18) moto(G, s * 8.85, 1.25 + i * 0.57, s > 0 ? 0 : Math.PI, cols[(i * 3 + 1) % 7]); if (rnd() > 0.3) moto(G, s * 5.05, 1.25 + i * 0.57, s > 0 ? Math.PI : 0, cols[(i * 5) % 7]); }
-    // linge à l'arrière, plantes de la cour
-    for (let i = 0; i < 7; i++) { const z = -3 - i * 5.8; for (const x of [9.05, 9.4]) Y('iron', x, 1.9, z, x + 0.012, 1.912, z - 3.4, '#d9d9d6', false); for (let k = 0; k < 5; k++) if (rnd() > 0.35) Y('fabric', 9.045 + (k % 2) * 0.35, 1.15 + rnd() * 0.25, z - 0.2 - k * 0.62, 9.06 + (k % 2) * 0.35, 1.9, z - 0.66 - k * 0.62, ['#f3f0e8', '#3f7fa6', '#c94f3d', '#e6bd4a', '#4d5a63'][(i + k * 2) % 5], false); }
-    for (let z = -2.4; z > -36; z -= 1.1) if (z > -14.4 || z < -23.9) shrub(G, s * (0.34 + rnd() * 0.1), -0.14, z, 0.62 + rnd() * 0.35);
-    wings.push(B); yards.push(G);
+    /* ----- parcelle et motos ----- */
+    Y('paver', -5, -0.5, 8, 5, -0.12, -42.2); for (const x of [-5, 4.9]) Y('paint', x, -0.12, 8, x + 0.1, 1.95, Z0, '#ddd5c4');
+    for (const q of [-1, 1]) { Y('paint', q * 2.7, -0.12, 7.88, q * 5, 1.35, 8, '#ddd5c4'); Y('paint', q * 2.7, -0.12, 7.8, q * 2.98, 1.75, 8.05, C.yellow); }
+    for (let x = 3; x < 4.8; x += 0.14) Y('iron', x, 0.05, 7.72, x + 0.03, 1.5, 7.75, C.dark, false); for (const y of [0.05, 0.75, 1.47]) Y('iron', 3, y, 7.71, 4.85, y + 0.05, 7.76, C.dark, false);
+    const cols = ['#b01820', '#1c1d20', '#e8e8e6', '#26508f', '#b9bcbe', '#1c1d20', '#d58a12'], place = (x, z, ry, k) => { motos++; Y('paint', x - 0.85, -0.12, z + 0.35, x + 0.85, -0.115, z + 0.33, '#f0ede4', false); if (rnd() > 0.12) moto(G, c + x, z, ry, cols[k % 7]); };
+    for (let i = 0; 7.1 - i * 0.72 > zp + 0.4; i++) { place(-3.95, 7.1 - i * 0.72, Math.PI, i * 3 + 1); place(3.95, 7.1 - i * 0.72, 0, i * 5); }
+    for (let i = 0; 4.6 - i * 0.72 > zp + 1.7; i++) place(0, 4.6 - i * 0.72, 0, i * 4 + 2);
+    MOTOS = motos; wings.push(B); yards.push(G);
   }
   /* ----- alentours, et mur + terrain nu quand il n'y a qu'une aile ----- */
   const Z = new Batch(), one = new Batch();
@@ -124,33 +149,34 @@ export function eco() {
 
 /* ---------- la chambre détaillée ---------- */
 export function ecoRoom() {
-  const B = new Batch(), P = (u, y, v) => [u - W / 2, y, D / 2 - v], q = 2.95;
+  const B = new Batch(), P = (u, y, v) => [u - W / 2, y, D / 2 - v], q = h, w = D - 0.12, a0 = 0.05, a1 = W - 0.05;
   const b = (k, u0, y0, v0, u1, y1, v1, c, o = true) => B.box(k, ...P(u0, y0, v0), ...P(u1, y1, v1), c, o);
-  const L = (k, v0, v1, a, z, u = 0, c = C.trim) => B.quad(k, P(u, a, v0), [0, 0, -(v1 - v0)], [0, z - a, 0], c), Rr = (k, v0, v1, a, z, u = W, c = C.trim) => B.quad(k, P(u, a, v1), [0, 0, v1 - v0], [0, z - a, 0], c);
-  const K = (k, u0, u1, a, z, v = D, c = C.trim) => B.quad(k, P(u0, a, v), [u1 - u0, 0, 0], [0, z - a, 0], c), F = (k, u0, u1, a, z, v = 0, c = C.trim) => B.quad(k, P(u1, a, v), [-(u1 - u0), 0, 0], [0, z - a, 0], c);
-  L('shell', 0, D, 0, q); Rr('shell', 0, D, 0, q); B.quad('shell', P(0, q, D), [W, 0, 0], [0, 0, D], C.trim);
-  K('shell', 0, 0.35, 0, q); K('shell', 0.35, 0.95, 0, 1.8); K('shell', 0.35, 0.95, 2.2, q); K('shell', 0.95, 1.5, 0, q); K('shell', 1.5, 2.7, 0, 0.95); K('shell', 1.5, 2.7, 2.1, 2.2); K('shell', 1.5, 2.7, 2.55, q); K('shell', 2.7, W, 0, q);
-  F('shell', 0, 0.4, 0, q); F('shell', 1.6, 2, 0, q); F('shell', 2.85, W, 0, q); F('shell', 0.4, 1.6, 0, 0.95); F('shell', 0.4, 1.6, 2.1, 2.2); F('shell', 0.4, 2.85, 2.55, q); F('shell', 2, 2.85, 2.1, 2.2);
-  b('paint', -0.12, -0.3, -0.12, W + 0.12, -0.02, D + 0.12, C.base); b('tile', 0, -0.02, 0, W, 0, D);
-  b('roster', 0.4, 2.2, 0.03, 1.6, 2.55, 0.06, '#ffffff', false); b('roster', 2, 2.2, 0.03, 2.85, 2.55, 0.06, '#ffffff', false); b('roster', 0.35, 1.8, D - 0.06, 0.95, 2.2, D - 0.03, '#ffffff', false); b('roster', 1.5, 2.2, D - 0.06, 2.7, 2.55, D - 0.03, '#ffffff', false);
-  // jalousies en verre, inclinées
-  for (const [u0, u1, v] of [[0.4, 1.6, 0.05], [1.5, 2.7, D - 0.05]]) { for (let i = 0; i < 8; i++) for (const k of [0, 1]) { const w = (u1 - u0) / 2 - 0.06; B.geo('glass', new THREE.BoxGeometry(w, 0.13, 0.008), M4(...P(u0 + 0.05 + w / 2 + k * (w + 0.03), 1.03 + i * 0.135, v), 0.75), '#b7cccb'); } for (const u of [u0, (u0 + u1) / 2 - 0.02, u1 - 0.04]) b('iron', u, 0.95, v - 0.04, u + 0.04, 2.1, v + 0.04, C.trim); b('gloss', u0 - 0.04, 0.92, v - 0.05, u1 + 0.04, 0.95, v + 0.05, C.trim); }
-  b('gloss', 2.04, 0, 0.02, 2.81, 2.08, 0.07, C.door); b('gloss', 2, 0, 0, 2.05, 2.12, 0.09, '#fffdf6'); b('gloss', 2.8, 0, 0, 2.85, 2.12, 0.09, '#fffdf6'); b('metal', 2.12, 1, 0.07, 2.27, 1.03, 0.12, '#d8d8d8');
+  const L = (k, v0, v1, a, z, u = a0, c = C.trim) => B.quad(k, P(u, a, v0), [0, 0, -(v1 - v0)], [0, z - a, 0], c), Rr = (k, v0, v1, a, z, u = a1, c = C.trim) => B.quad(k, P(u, a, v1), [0, 0, v1 - v0], [0, z - a, 0], c);
+  const K = (k, u0, u1, a, z, v = w, c = C.trim) => B.quad(k, P(u0, a, v), [u1 - u0, 0, 0], [0, z - a, 0], c), F = (k, u0, u1, a, z, v = 0.02, c = C.trim) => B.quad(k, P(u1, a, v), [-(u1 - u0), 0, 0], [0, z - a, 0], c);
+  L('shell', 0, w, 0, q); Rr('shell', 0, w, 0, q); K('shell', a0, a1, 0, q); B.quad('shell', P(a0, q, w), [a1 - a0, 0, 0], [0, 0, w], C.trim);
+  F('shell', a0, 0.2, 0, q); F('shell', 1.42, 1.68, 0, q); F('shell', 2.53, a1, 0, q); F('shell', 0.2, 1.42, 0, 0.95); F('shell', 0.2, 1.42, 2.1, 2.2); F('shell', 0.2, 2.53, 2.55, q); F('shell', 1.68, 2.53, 2.1, 2.2);
+  b('paint', -0.05, -0.3, -0.1, W + 0.05, -0.02, D + 0.02, C.base); b('tile', a0, -0.02, 0, a1, 0, w);
+  b('roster', 0.2, 2.2, 0.03, 1.42, 2.55, 0.06, '#ffffff', false); b('roster', 1.68, 2.2, 0.03, 2.53, 2.55, 0.06, '#ffffff', false);
+  for (let i = 0; i < 8; i++) for (const k of [0, 1]) { const g = 0.55; B.geo('glass', new THREE.BoxGeometry(g, 0.13, 0.008), M4(...P(0.25 + g / 2 + k * (g + 0.03), 1.03 + i * 0.135, 0.05), 0.75), '#b7cccb'); }
+  for (const u of [0.2, 0.79, 1.38]) b('iron', u, 0.95, 0.01, u + 0.04, 2.1, 0.09, C.trim); b('gloss', 0.16, 0.92, 0, 1.46, 0.95, 0.1, C.trim);
+  b('gloss', 1.72, 0, 0.03, 2.49, 2.08, 0.08, C.door); b('gloss', 1.68, 0, 0.01, 1.73, 2.12, 0.1, '#fffdf6'); b('gloss', 2.48, 0, 0.01, 2.53, 2.12, 0.1, '#fffdf6'); b('metal', 1.8, 1, 0.08, 1.95, 1.03, 0.13, '#d8d8d8');
   furnish(B, P, true);
-  // soubassement lavable, carrelage de la salle d'eau
-  Rr('shell', 0.12, D, 0, 0.12, W - 0.004, '#8b8375'); L('shell', 0.12, 2.5, 0, 0.12, 0.004, '#8b8375');
-  const wc = (a, z, c) => { L('shell', 2.58, D, a, z, 0.004, c); K('shell', 0.004, 1.22, a, z, D - 0.004, c); Rr('shell', 2.58, 2.78, a, z, 1.217, c); Rr('shell', 3.44, D, a, z, 1.217, c); F('shell', 0, 1.22, a, z, 2.584, c); }; wc(0, 1.6, '#a9cdc6'); wc(1.6, 1.65, C.yellow);
-  b('hexa', 0.004, 0, 2.58, 1.22, 0.006, D - 0.004); b('paint', 1.22, 0, 2.78, 1.3, 0.05, 3.44, C.trim);
-  b('gloss', 1.3, 0.05, 3.42, 1.96, 2.0, 3.46, '#dfe6e2'); // porte ouverte dans le recoin
-  b('metal', 0.05, 1.05, 2.9, 0.08, 1.9, 2.93, '#c8ccce'); b('metal', 0.05, 1.88, 2.9, 0.26, 1.9, 2.93, '#c8ccce'); B.geo('metal', cyl(0.08, 0.02, 20), M4(...P(0.26, 1.87, 2.915)), '#c8ccce'); B.geo('gloss', cyl(0.13, 0.27, 20, 0.16), M4(...P(0.98, 0.14, 3.72)), '#2f78b7'); B.geo('gloss', cyl(0.17, 0.05, 24), M4(...P(0.6, 0.42, 3.56), 0, 0, 0, 1, 1, 1.15), '#ffffff'); b('metal', 0.02, 1.1, 2.66, 0.03, 1.6, 3.0, '#eef3f5');
-  // armoire : portes et poignées ; étagère, livres, ordinateur, lampe
-  b('iron', 2.412, 0.1, 1.565, 2.42, 2.02, 1.575, '#7c6647'); for (const v of [1.52, 1.61]) b('metal', 2.4, 0.95, v, 2.42, 1.15, v + 0.012, '#888888');
-  b('pale', 2.7, 1.35, 2.42, 2.99, 1.38, 3.5); for (let i = 0; i < 11; i++) b('fabric', 2.76, 1.38, 2.5 + i * 0.04, 2.95, 1.57 + rnd() * 0.08, 2.532 + i * 0.04, ['#7b1b1f', '#c9a21d', '#1f3d7a', '#2f6a3c', '#d8d4ca'][i % 5]); B.geo('gloss', cyl(0.06, 0.12, 16, 0.075), M4(...P(2.85, 1.44, 3.3)), '#b8532f'); shrub(B, ...P(2.85, 1.48, 3.3), 0.34);
-  b('metal', 2.52, 0.74, 2.86, 2.78, 0.755, 3.22, '#a9adb0'); B.geo('iron', new THREE.BoxGeometry(0.012, 0.24, 0.36), M4(...P(2.82, 0.87, 3.04), 0, 0, -0.2), '#1d2224'); b('iron', 2.7, 0.74, 3.44, 2.72, 1.08, 3.46, C.dark); B.geo('gloss', cyl(0.09, 0.1, 18, 0.04), M4(...P(2.66, 1.08, 3.45)), C.yellow);
-  // ventilateur de plafond, réserve de climatisation, prise, applique, patères, tapis
-  const fan = P(1.55, 2.62, 1.45); B.geo('iron', cyl(0.018, 0.3, 8), M4(fan[0], fan[1] + 0.18, fan[2]), C.dark); B.geo('gloss', cyl(0.1, 0.1, 20), M4(...fan), C.dark); for (let i = 0; i < 4; i++) { const g = new THREE.BoxGeometry(0.5, 0.012, 0.12); g.translate(0.34, 0, 0); g.rotateX(0.16); B.geo('pale', g, M4(...fan, 0, 0.4 + (i * Math.PI) / 2), '#ffffff'); }
-  b('gloss', 0.004, 2.3, 1.2, 0.02, 2.42, 1.34, '#dcdcd8'); for (let i = 0; i < 4; i++) b('metal', 1.68 + i * 0.09, 1.6, 0.01, 1.7 + i * 0.09, 1.66, 0.05, '#77797b'); b('fabric', 1.69, 0.9, 0.03, 1.94, 1.6, 0.08, '#c94f3d');
-  b('fabric', 1.2, 0, 0.75, 2.2, 0.012, 2.15, '#d6a35a'); for (let i = 0; i < 5; i++) b('fabric', 1.2, 0.012, 0.85 + i * 0.27, 2.2, 0.014, 0.92 + i * 0.27, '#1f6b57', false);
-  b('lamp', 1.5, q - 0.03, 2.75, 1.76, q - 0.003, 3.0, '#ffffff', false); b('lamp', 0.5, 2.6, 3.0, 0.72, 2.63, 3.2, '#ffffff', false);
+  b('roster', 0.06, 1.8, 3.39, 1.24, 2.15, 3.42, '#ffffff', false); // prise d'air de la gaine
+  Rr('shell', 0.12, w, 0, 0.12, a1 - 0.004, '#8b8375'); L('shell', 0.12, 2.1, 0, 0.12, a0 + 0.004, '#8b8375');
+  const wc = (a, z, c) => { L('shell', 2.16, 3.38, a, z, a0 + 0.004, c); K('shell', a0, 1.24, a, z, 3.376, c); Rr('shell', 2.16, 3.38, a, z, 1.236, c); F('shell', a0, 0.62, a, z, 2.164, c); }; wc(0, 1.6, '#a9cdc6'); wc(1.6, 1.65, C.yellow);
+  b('hexa', a0, 0, 2.1, 1.24, 0.006, 3.38); b('paint', 0.62, 0, 2.1, 1.24, 0.05, 2.16, C.trim);
+  b('gloss', 1.2, 0.05, 1.5, 1.24, 2.0, 2.1, '#dfe6e2'); b('metal', 1.17, 1, 1.56, 1.2, 1.03, 1.68, '#c8ccce'); // porte ouverte
+  b('metal', 1.19, 1.05, 2.95, 1.22, 1.9, 2.98, '#c8ccce'); b('metal', 1.0, 1.88, 2.95, 1.22, 1.9, 2.98, '#c8ccce'); B.geo('metal', cyl(0.08, 0.02, 20), M4(...P(1.0, 1.87, 2.965)), '#c8ccce'); B.geo('gloss', cyl(0.13, 0.27, 20, 0.16), M4(...P(0.72, 0.14, 3.2)), '#2f78b7'); B.geo('gloss', cyl(0.17, 0.05, 24), M4(...P(0.3, 0.42, 3.02), 0, 0, 0, 1, 1, 1.15), '#ffffff'); b('metal', 0.055, 1.1, 2.24, 0.065, 1.6, 2.56, '#eef3f5');
+  // armoire, placard haut, tiroirs du lit
+  b('iron', 0.56, 0.1, 1.765, 0.566, 2.16, 1.775, '#7c6647'); for (const v of [1.72, 1.81]) b('metal', 0.56, 0.95, v, 0.58, 1.15, v + 0.012, '#888888');
+  b('iron', 1.955, 1.88, 3.394, 1.965, 2.47, 3.4, '#7c6647'); for (const v of [2.4, 3.07]) b('iron', 1.634, 0.08, v, 1.64, 0.32, v + 0.01, '#7c6647');
+  // étagère, livres, ordinateur, lampe
+  b('pale', 0.06, 1.5, 0.75, 0.26, 1.53, 1.42); for (let i = 0; i < 11; i++) b('fabric', 0.07, 1.53, 0.8 + i * 0.038, 0.23, 1.72 + rnd() * 0.07, 0.832 + i * 0.038, ['#7b1b1f', '#c9a21d', '#1f3d7a', '#2f6a3c', '#d8d4ca'][i % 5]); B.geo('gloss', cyl(0.06, 0.12, 16, 0.075), M4(...P(0.16, 1.59, 1.33)), '#b8532f'); shrub(B, ...P(0.16, 1.63, 1.33), 0.32);
+  b('metal', 0.62, 0.76, 0.34, 0.98, 0.775, 0.6, '#a9adb0'); B.geo('iron', new THREE.BoxGeometry(0.36, 0.24, 0.012), M4(...P(0.8, 0.89, 0.3), 0.2), '#1d2224'); b('iron', 1.24, 0.76, 0.3, 1.26, 1.1, 0.32, C.dark); B.geo('gloss', cyl(0.09, 0.1, 18, 0.04), M4(...P(1.25, 1.1, 0.33)), C.yellow);
+  // ventilateur, attente de climatisation au-dessus de la porte, patères, tapis
+  const fan = P(1.62, 2.55, 1.45); B.geo('iron', cyl(0.018, 0.3, 8), M4(fan[0], fan[1] + 0.16, fan[2]), C.dark); B.geo('gloss', cyl(0.1, 0.1, 20), M4(...fan), C.dark); for (let i = 0; i < 4; i++) { const g = new THREE.BoxGeometry(0.42, 0.012, 0.12); g.translate(0.3, 0, 0); g.rotateX(0.16); B.geo('pale', g, M4(...fan, 0, 0.4 + (i * Math.PI) / 2), '#ffffff'); }
+  for (let i = 0; i < 4; i++) b('metal', 2.55, 1.6, 0.6 + i * 0.12, 2.595, 1.66, 0.62 + i * 0.12, '#77797b'); b('fabric', 2.54, 0.9, 0.62, 2.59, 1.6, 0.9, '#c94f3d');
+  b('fabric', 1.35, 0, 0.6, 2.35, 0.012, 1.6, '#d6a35a'); for (let i = 0; i < 4; i++) b('fabric', 1.35, 0.012, 0.68 + i * 0.25, 2.35, 0.014, 0.75 + i * 0.25, '#1f6b57', false);
+  b('lamp', 1.3, q - 0.03, 0.8, 1.56, q - 0.003, 1.05, '#ffffff', false); b('lamp', 0.55, 2.6, 2.7, 0.77, 2.63, 2.9, '#ffffff', false);
   return B;
 }

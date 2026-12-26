@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { materials, volumeAO, U } from './kit.js';
 import { kost, room, H, W, N } from './build.js';
-import { eco, ecoRoom, E } from './eco.js';
+import { eco, ecoRoom, E, use, roomIndex, ROOMS } from './eco.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,19 +18,20 @@ const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampin
 
 /* ---------- langues : ?lang=id ou ?lang=fr, sinon celle de l'appareil ---------- */
 const TX = {
-  fr: { title: 'Kost 72 chambres en 3D', h1: 'Kost, 72 chambres', tap: 'Touche une chambre pour y entrer', load: 'Construction du kost…', h1eco: 'Kost éco Pekanbaru', titleeco: 'Kost éco Pekanbaru en 3D', planvideo: 'Vidéo 72 ch.', planeco28: 'Éco 28 ch.', planeco56: 'Éco 56 ch.', viewdapur: 'Cuisine', viewchambre: 'Chambre', viewbureau: 'Bureau', size: '3 × 4 m',
-    facts: { video: [['20 × 50 m', 'terrain'], ['3 niveaux', '24 ch. chacun'], ['2 jt / mois', 'par chambre'], ['144 jt', 'par mois, plein']], eco28: [['10 × 50 m', 'terrain'], ['3 × 4 m', 'par chambre'], ['≈ 2,1 miliar', 'à construire'], ['650 rb', 'loyer sans clim']], eco56: [['20 × 50 m', 'terrain'], ['3 × 4 m', 'par chambre'], ['≈ 4,1 miliar', 'à construire'], ['650 rb', 'loyer sans clim']] },
+  fr: { title: 'Kost 72 chambres en 3D', h1: 'Kost, 72 chambres', tap: 'Touche une chambre pour y entrer', load: 'Construction du kost…', h1eco: 'Kost max Pekanbaru', titleeco: 'Kost max Pekanbaru en 3D', planvideo: 'Vidéo 72 ch.', planeco82: `Max ${ROOMS} ch.`, planeco164: `Max ${2 * ROOMS} ch.`, viewdapur: 'Cuisine', viewchambre: 'Chambre', viewbureau: 'Bureau', size: '2,65 × 3,9 m',
+    facts: { video: [['20 × 50 m', 'terrain'], ['3 niveaux', '24 ch. chacun'], ['2 jt / mois', 'par chambre'], ['144 jt', 'par mois, plein']], eco82: [['10 × 50 m', 'terrain'], ['≈ 9 m²', 'par chambre'], ['67 motos', 'places'], ['≈ 5,2 miliar', 'à construire']], eco164: [['20 × 50 m', 'terrain'], ['≈ 9 m²', 'par chambre'], ['134 motos', 'places'], ['≈ 10,4 miliar', 'à construire']] },
     viewensemble: 'Ensemble', viewrue: 'Rue', viewcour: 'Cour', viewcoursive: 'Coursive', viewpasserelle: 'Pont', viewmaquette: 'Maquette', viewsalon: 'Salon', viewcuisine: 'Cuisine', viewmezzanine: 'Lit', vieweau: 'Eau', viewlinge: 'Linge',
     'cut-1': 'Entier', cut2: '2e', cut1: '1er', cut0: 'RDC', half0: 'Entière', half1: 'Bas seul', enter: 'Entrer', back: 'Sortir', night: 'Nuit',
     room: 'Chambre', floors: ['RDC', '1er étage', '2e étage'], side: ['aile gauche', 'aile droite'], mezz: 'mezzanine', canvas: 'Maquette 3D du kost, à faire tourner au doigt ou à la souris', groups: ['Version', 'Points de vue', 'Pièces', 'Couper le bâtiment à un étage', 'Couper la chambre'] },
-  id: { title: 'Kost 72 kamar dalam 3D', h1: 'Kost 72 kamar', tap: 'Sentuh kamar untuk masuk', load: 'Membangun kost…', h1eco: 'Kost hemat Pekanbaru', titleeco: 'Kost hemat Pekanbaru dalam 3D', planvideo: 'Video 72 kmr', planeco28: 'Hemat 28 kmr', planeco56: 'Hemat 56 kmr', viewdapur: 'Dapur', viewchambre: 'Kamar', viewbureau: 'Meja', size: '3 × 4 m',
-    facts: { video: [['20 × 50 m', 'luas lahan'], ['3 lantai', '24 per lantai'], ['2 jt / bln', 'per kamar'], ['144 jt', 'per bln, penuh']], eco28: [['10 × 50 m', 'luas lahan'], ['3 × 4 m', 'per kamar'], ['≈ 2,1 miliar', 'biaya bangun'], ['650 rb', 'sewa non-AC']], eco56: [['20 × 50 m', 'luas lahan'], ['3 × 4 m', 'per kamar'], ['≈ 4,1 miliar', 'biaya bangun'], ['650 rb', 'sewa non-AC']] },
+  id: { title: 'Kost 72 kamar dalam 3D', h1: 'Kost 72 kamar', tap: 'Sentuh kamar untuk masuk', load: 'Membangun kost…', h1eco: 'Kost maksimal Pekanbaru', titleeco: 'Kost maksimal Pekanbaru dalam 3D', planvideo: 'Video 72 kmr', planeco82: `Maks ${ROOMS}`, planeco164: `Maks ${2 * ROOMS}`, viewdapur: 'Dapur', viewchambre: 'Kamar', viewbureau: 'Meja', size: '2,65 × 3,9 m',
+    facts: { video: [['20 × 50 m', 'luas lahan'], ['3 lantai', '24 per lantai'], ['2 jt / bln', 'per kamar'], ['144 jt', 'per bln, penuh']], eco82: [['10 × 50 m', 'luas lahan'], ['≈ 9 m²', 'per kamar'], ['67 motor', 'parkir'], ['≈ 5,2 miliar', 'biaya bangun']], eco164: [['20 × 50 m', 'luas lahan'], ['≈ 9 m²', 'per kamar'], ['134 motor', 'parkir'], ['≈ 10,4 miliar', 'biaya bangun']] },
     viewensemble: 'Semua', viewrue: 'Jalan', viewcour: 'Lorong', viewcoursive: 'Selasar', viewpasserelle: 'Jembatan', viewmaquette: 'Maket', viewsalon: 'R. tamu', viewcuisine: 'Dapur', viewmezzanine: 'Kasur', vieweau: 'Toilet', viewlinge: 'Jemuran',
     'cut-1': 'Utuh', cut2: 'Lt. 3', cut1: 'Lt. 2', cut0: 'Lt. 1', half0: 'Utuh', half1: 'Bawah saja', enter: 'Masuk', back: 'Keluar', night: 'Malam',
     room: 'Kamar', floors: ['Lantai 1', 'Lantai 2', 'Lantai 3'], side: ['sisi kiri', 'sisi kanan'], mezz: 'mezanin', canvas: 'Maket 3D kost, putar dengan jari atau mouse', groups: ['Versi', 'Sudut pandang', 'Ruangan', 'Potong bangunan per lantai', 'Potong kamar'] },
 };
 const query = new URLSearchParams(location.search), asked = query.get('lang');
-let plan = ['eco28', 'eco56'].includes(query.get('plan')) ? query.get('plan') : 'video';
+const wanted = { eco28: 'eco82', eco56: 'eco164' }[query.get('plan')] || query.get('plan'); // anciens liens
+let plan = ['eco82', 'eco164'].includes(wanted) ? wanted : 'video';
 const isEco = () => plan !== 'video';
 const keep = () => { const u = new URL(location.href); u.searchParams.set('plan', plan); u.searchParams.set('lang', lang); try { history.replaceState(null, '', u); } catch {} };
 let lang = TX[asked] ? asked : /^(id|ms)/i.test(navigator.language) ? 'id' : 'fr';
@@ -87,16 +88,16 @@ function buildEco() {
 }
 function show() {
   const k = isEco() ? 'eco' : 'video'; built[k] ??= isEco() ? buildEco() : build();
-  const v = built.video, e = built.eco, two = plan === 'eco56';
+  const v = built.video, e = built.eco, two = plan === 'eco164';
   if (v) { v.all.forEach((o) => (o.visible = !isEco())); v.room.visible = !isEco(); }
   if (e) { const on = isEco(); e.wings[0].visible = e.yards[0].visible = e.Z.visible = e.room.visible = on; e.wings[1].visible = e.yards[1].visible = on && two; e.one.visible = on && !two; }
   bld = isEco() ? (two ? e.wings : [e.wings[0]]) : [v.bld];
-  if (isEco()) { p1.position.set(0.12, 2.7, 0.6); p2.position.set(0.1, 2.5, -0.9); p3.position.set(-0.9, 2.1, -1.2); } else { p1.position.set(0.15, 3.6, 1.1); p2.position.set(0.5, 2.0, -0.9); p3.position.set(-0.95, 2.0, -1.8); }
+  if (isEco()) { p1.position.set(0.1, 2.6, 0.9); p2.position.set(0.55, 2.4, -0.7); p3.position.set(-0.6, 2.1, -0.8); } else { p1.position.set(0.15, 3.6, 1.1); p2.position.set(0.5, 2.0, -0.9); p3.position.set(-0.95, 2.0, -1.8); }
   document.body.dataset.plan = plan; R.shadowMap.needsUpdate = true; light();
 }
 function setPlan(p) {
   if (p === plan) return; plan = p; 
-  swap(() => { cut = -1; plane.constant = planeTo = 15; planeR.constant = planeRTo = 6; half = false; U.uOpen.value = 99; sel = { f: 1, s: -1, i: 4 }; show(); setLang(lang); keep(); go('ensemble', true); layout(); });
+  swap(() => { cut = -1; plane.constant = planeTo = 15; planeR.constant = planeRTo = 6; half = false; U.uOpen.value = 99; sel = { f: 1, s: -1, r: -1, i: 4 }; show(); setLang(lang); keep(); go('ensemble', true); layout(); });
 }
 function build() {
   const { B, G } = kost();
@@ -130,21 +131,21 @@ const V = {
 };
 // mêmes boutons, autres places dans la version éco ; dx : décalage quand il n'y a qu'une aile
 const VE = {
-  ensemble: { p: [18, 16, 36], t: [0.5, 1.8, -10], fit: 0.94, f28: 0.68, dx: -5 }, rue: { p: [-2.5, 4.4, 24], t: [0, 3.4, 0], fit: 1, f28: 0.7, dx: -5 },
-  cour: { p: [0, 1.55, 1.6], t: [0, 2.2, -14], look: 1, fov: 68, dx: -1.1 }, coursive: { p: [-3.75, E.Y0 + E.H + 1.6, -0.6], t: [-3.35, E.Y0 + E.H + 1, -12], look: 1, fov: 68 },
-  dapur: { p: [-1.35, 1.6, -35.6], t: [-1.25, 1.35, -40], look: 1, fov: 72 }, coupe: { p: [9, 31, 21], t: [0, 0, -15], fit: 1.1, f28: 0.92, dx: -5 },
-  maquette: { p: [3.7, 5.6, 6.6], t: [0, 0.9, 0], fit: 0.62, room: 1 }, chambre: { p: [0.62, 1.65, -0.75], t: [-0.55, 1.1, 1.2], look: 1, room: 1, fov: 84 },
-  bureau: { p: [-0.1, 1.6, 0.9], t: [0.95, 1.1, -1.2], look: 1, room: 1, fov: 80 }, eau: { p: [0.12, 1.6, -0.82], t: [-1.0, 0.8, -1.35], look: 1, room: 1, fov: 84 },
+  ensemble: { p: [18, 21, 37], t: [0.5, 3, -10], fit: 0.94, f1: 0.74, dx: -5 }, rue: { p: [-2.5, 5, 27], t: [0, 4.6, 0], fit: 1, f1: 0.72, dx: -5 },
+  cour: { p: [-5, E.Y0 + 1.6, -10.8], t: [-5, E.Y0 + 2, -25], look: 1, fov: 68 }, coursive: { p: [-5, E.Y0 + 2 * E.H + 1.65, 2.4], t: [-5, E.Y0 + 2 * E.H + 1, -12], look: 1, fov: 68 },
+  dapur: { p: [-6.4, E.Y0 + E.H + 1.65, -26.55], t: [-9.4, E.Y0 + E.H + 0.8, -27.7], look: 1, fov: 76 }, coupe: { p: [9, 33, 22], t: [0, 0, -14], fit: 1.1, f1: 0.92, dx: -5 },
+  maquette: { p: [3.7, 5.6, 6.6], t: [0, 0.9, 0], fit: 0.62, room: 1 }, chambre: { p: [1.0, 1.65, 1.6], t: [-0.1, 0.95, -1.2], look: 1, room: 1, fov: 84 },
+  bureau: { p: [0.85, 1.65, -0.2], t: [-0.75, 1.0, 1.6], look: 1, room: 1, fov: 80 }, eau: { p: [-0.4, 1.65, -0.02], t: [-0.8, 0.75, -1.2], look: 1, room: 1, fov: 84 },
 };
 const at = (k) => (isEco() ? VE[k] : V[k]);
-let mode = 'kost', view = 'ensemble', cut = -1, night = 0, half = false, sel = { f: 1, s: -1, i: 4 };
+let mode = 'kost', view = 'ensemble', cut = -1, night = 0, half = false, sel = { f: 1, s: -1, r: -1, i: 4 };
 let dirty = 3, fly = null, planeTo = 15, planeRTo = 6, nightTo = 0;
 const wake = (n = 3) => { dirty = Math.max(dirty, n); };
 const v3 = (a) => new THREE.Vector3(...a);
 
 function pose(k) {
-  const o = at(k), t = v3(o.t), p = v3(o.p), a = innerWidth / innerHeight; if (o.dx && plan === 'eco28') { t.x += o.dx; p.x += o.dx; }
-  if (o.fit) p.sub(t).multiplyScalar(o.fit === 0.62 ? Math.max(0.86, 0.92 / Math.min(a, 1.1)) * (a < 1 ? 0.78 : 1) : Math.max(1, Math.min(2.5, (k === 'rue' ? 1.08 : 1.02) / a)) * (plan === 'eco28' && o.f28 || o.fit)).add(t);
+  const o = at(k), t = v3(o.t), p = v3(o.p), a = innerWidth / innerHeight; if (o.dx && plan === 'eco82') { t.x += o.dx; p.x += o.dx; }
+  if (o.fit) p.sub(t).multiplyScalar(o.fit === 0.62 ? Math.max(0.86, 0.92 / Math.min(a, 1.1)) * (a < 1 ? 0.78 : 1) : Math.max(1, Math.min(2.5, (k === 'rue' ? 1.08 : 1.02) / a)) * (plan === 'eco82' && o.f1 || o.fit)).add(t);
   if (o.look) t.sub(p).setLength(0.05).add(p);
   const fov = !o.look ? 42 : a < 1 ? (o.room ? 100 : 86) : o.fov;
   return { p, t, fov, look: !!o.look };
@@ -173,14 +174,14 @@ function setCut(f) { cut = f; planeTo = f < 0 ? 15 : isEco() ? E.Y0 + f * E.H + 
 function setNight(n) { night = n; nightTo = n; document.documentElement.classList.toggle('night', !!n); ui(); wake(); }
 
 /* ---------- interface ---------- */
-const roomNo = (s) => (s.f + 1) * 100 + (s.s < 0 ? 0 : isEco() ? E.N : N) + s.i + 1;
+const roomNo = (s) => (isEco() ? (plan === 'eco164' ? (s.s < 0 ? 'A' : 'B') : '') + ((s.f + 1) * 100 + roomIndex(s.f, s.r, s.i)) : (s.f + 1) * 100 + (s.s < 0 ? 0 : N) + s.i + 1);
 function ui() {
   document.body.dataset.mode = mode;
   $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
   $$('[data-cut]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.cut === cut));
   $$('[data-half]').forEach((b) => b.setAttribute('aria-pressed', !!+b.dataset.half === half));
   $('#night').setAttribute('aria-pressed', !!night);
-  $('#rname').textContent = `${TX[lang].room} ${roomNo(sel)}`; $('#rwhere').textContent = `${TX[lang].floors[sel.f]}, ${TX[lang].side[+(sel.s > 0)]} · ${isEco() ? TX[lang].size : `3,5 × 5,5 m + ${TX[lang].mezz}`}`;
+  $('#rname').textContent = `${TX[lang].room} ${roomNo(sel)}`; $('#rwhere').textContent = `${TX[lang].floors[sel.f]}, ${TX[lang].side[+((isEco() ? sel.r : sel.s) > 0)]} · ${isEco() ? TX[lang].size : `3,5 × 5,5 m + ${TX[lang].mezz}`}`;
   $$('button[data-plan]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.plan === plan));
 }
 $$('[data-view]').forEach((b) => (b.onclick = () => { const k = b.dataset.view; if (at(k).look && !at(k).room && cut >= 0) { cut = -1; planeTo = 15; U.uOpen.value = 99; } if (k === 'ensemble' && cut >= 0) return setCut(-1); if (at(k).look && at(k).room && half) setHalf(false); go(k); }));
@@ -199,7 +200,7 @@ canvas.addEventListener('pointerup', (e) => {
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), cam);
   const h = ray.intersectObjects(bld).find((q) => q.point.y < plane.constant); if (!h) return;
   const p = h.point.addScaledVector(ray.ray.direction, 0.06), ax = Math.abs(p.x);
-  if (isEco()) { if (ax < 3 || ax > 8.7 || p.y < 0.2 || p.y > 7.8 || p.z > 0.8 || p.z < -42.8) return; return enter({ f: p.y > E.Y0 + E.H - 0.15 ? 1 : 0, s: Math.sign(p.x), i: Math.max(0, Math.min(E.N - 1, Math.floor(-p.z / E.W))) }); }
+  if (isEco()) { const s = plan === 'eco82' ? -1 : Math.sign(p.x), x = p.x - 5 * s, r = Math.sign(x), i = Math.floor((E.Z0 - p.z) / E.W), f = Math.max(0, Math.min(2, Math.floor((p.y - E.Y0 + 0.15) / E.H))); if (Math.abs(x) < 1 || Math.abs(x) > 5.05 || i < 0 || i >= E.N || use(f, r, i) !== 'room') return; return enter({ f, s, r, i }); }
   if (ax < 2 || p.z > 1.9 || p.y > 12.6) return;
   enter({ f: Math.max(0, Math.min(2, Math.floor(p.y / H))), s: Math.sign(p.x), i: Math.max(0, Math.min(N - 1, Math.floor(-p.z / W))) });
 });

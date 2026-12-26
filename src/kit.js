@@ -172,10 +172,10 @@ const patch = (m, ao, lamps) => {
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;
         reflectedLight.directDiffuse*=mix(1.,occ,.25);
         ${lamps === 'eco' ? `{
-          vec3 p=vP+nn*.03; float ax=abs(p.x); float fl=floor((p.y-.3)/3.1); float dy=2.86-(p.y-.3-3.1*fl);
-          if(p.y>.25&&p.y<6.5){ float m=step(3.0,ax)*step(ax,4.6)*step(-42.1,p.z)*step(p.z,.1);
-            vec3 L=vec3((3.8-ax)*sign(p.x),dy,mod(-p.z,3.)-1.5); float d=length(L); float l=m*max(dot(nn,L/d),0.)/(1.+d*d*.4);
-            reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.74,.44)*l*mix(.35,2.2,uNight)*uLamp; }
+          vec3 p=vP+nn*.03; float xl=abs(p.x)-5.; float fl=floor((p.y-.3)/3.); float dy=2.82-(p.y-.3-3.*fl);
+          if(p.y>.25&&p.y<9.5){ float m=step(abs(xl),1.16)*step(-42.2,p.z)*step(p.z,3.1);
+            vec3 L=vec3(-xl*sign(p.x),dy,mod(3.-p.z,2.65)-1.325); float d=length(L); float l=m*max(dot(nn,L/d),0.)/(1.+d*d*.4);
+            reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.74,.44)*l*mix(.55,2.2,uNight)*uLamp; }
           }` : lamps ? `{
           vec3 p=vP+nn*.03; float ax=abs(p.x); float fl=floor(p.y/4.2);
           float dy=3.8-(p.y-4.2*fl);
@@ -306,7 +306,7 @@ export function materials(ao, lamps, plane) {
     marble: S({ map: T.marble, roughness: 0.25 }), plank: S({ map: T.plank, roughness: 0.55 }), hexa: S({ map: T.hexa, roughness: 0.35 }), tile: S({ map: T.tile, roughness: 0.35 }),
     paver: S({ map: T.paver, roughness: 0.75 }), asphalt: S({ map: T.asphalt, roughness: 0.95 }), grass: S({ map: T.grass, roughness: 1 }),
     glass: S({ roughness: 0.08, metalness: 0.2 }), lit: S({ roughness: 0.4, emissive: 0xffc67a, emissiveIntensity: 0.1 }), lamp: S({ emissive: 0xffe2b0, emissiveIntensity: 1.6 }),
-    fabric: S({ roughness: 1 }), roster: leaf({ map: T.roster }), frond: leaf({ map: T.frond }), leaves: leaf({ map: T.leaves }),
+    clear: Object.assign(shell({ roughness: 0.15, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide })), fabric: S({ roughness: 1 }), roster: leaf({ map: T.roster }), frond: leaf({ map: T.frond }), leaves: leaf({ map: T.leaves }),
     shell: shell({ map: T.stucco }), shellMarble: shell({ map: T.marble, roughness: 0.25 }), art0: shell({ map: T.art0 }), art1: shell({ map: T.art1 }), glow: shell({ emissive: 0xffffff, emissiveIntensity: 0.75 }),
   };
 }
