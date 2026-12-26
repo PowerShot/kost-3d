@@ -163,7 +163,7 @@ const patch = (m, ao, lamps) => {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vP; varying vec3 vNo;
-        uniform highp sampler3D uAO; uniform vec3 uMin,uSize; uniform float uR1,uR2,uNight,uLamp,uOpen; uniform vec3 uCutCol;`)
+        uniform highp sampler3D uAO; uniform vec3 uMin,uSize; uniform float uR1,uR2,uNight,uLamp,uOpen; uniform vec3 uCutCol; ${lamps === 'eco' ? 'uniform vec4 uE; uniform float uRear;' : ''}`)
       .replace('#include <aomap_fragment>', `
         vec3 nn=normalize(vNo);
         float o1=texture(uAO,(vP+nn*uR1-uMin)/uSize).r, o2=texture(uAO,(vP+nn*uR2-uMin)/uSize).g;
@@ -172,9 +172,9 @@ const patch = (m, ao, lamps) => {
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;
         reflectedLight.directDiffuse*=mix(1.,occ,.25);
         ${lamps === 'eco' ? `{
-          vec3 p=vP+nn*.03; float xl=abs(p.x)-5.; float fl=floor((p.y-.3)/3.); float dy=2.82-(p.y-.3-3.*fl);
-          if(p.y>.25&&p.y<9.5){ float m=step(abs(xl),1.16)*step(-42.2,p.z)*step(p.z,3.1);
-            vec3 L=vec3(-xl*sign(p.x),dy,mod(3.-p.z,2.65)-1.325); float d=length(L); float l=m*max(dot(nn,L/d),0.)/(1.+d*d*.4);
+          vec3 p=vP+nn*.03; float xl=abs(p.x)-uE.x; float fl=floor((p.y-.3)/3.); float dy=2.82-(p.y-.3-3.*fl);
+          if(p.y>.25&&p.y<9.5){ float m=step(abs(xl),uE.z+.06)*step(uRear,p.z)*step(p.z,uE.w+.1);
+            vec3 L=vec3(-xl*sign(p.x),dy,mod(uE.w-p.z,uE.y)-uE.y*.5); float d=length(L); float l=m*max(dot(nn,L/d),0.)/(1.+d*d*.4);
             reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.74,.44)*l*mix(.55,2.2,uNight)*uLamp; }
           }` : lamps ? `{
           vec3 p=vP+nn*.03; float ax=abs(p.x); float fl=floor(p.y/4.2);

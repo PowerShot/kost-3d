@@ -28,3 +28,9 @@ Estimation (décembre 2026) par bloc de 10 × 50 m :
 
 Relevé d'annonces du 26/12/2026 (prix demandés) : terrains de 400 à 900 m² à Tampan / Panam / Binawidya, 16 annonces, médiane 1.16 jt/m² ; loyers avec clim et salle d'eau, chambres de 12 m² ou moins, Tampan et Bukit Raya, 13 fiches Mamikos, médiane 1.10 jt.
 Avec ces médianes : rendement net 10,0 % terrain compris (8,2 % à 70 % loué), affiché dans la maquette ; frais d'achat du terrain non comptés.
+
+## Terrain 17 × 47 m près de l'UNRI (`?plan=eco136`)
+
+Même code que la version max, gabarit `b` dans `CFG` (`src/eco.js`) : deux moitiés jumelles de 8,5 m, travées de 3 m × 3,3 m, couloirs de 1,9 m, 68 chambres par moitié, 98 places de moto. Constructible en deux tranches.
+Travaux 9,5 miliar (2 × 922 m² comptés × 4,75 jt × 1,08), terrain 900 jt affiché ; loyer 1,1 jt, 85 % loué, 25 % de charges : 10,0 % net ; première moitié seule 9,3 % ; à 70 % loué 8,2 %.
+Le plan « 164 » n'a plus de bouton ; le lien `?plan=eco164` marche encore.

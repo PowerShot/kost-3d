@@ -14,7 +14,7 @@ const er = await ev('window.__e=[];addEventListener("error",e=>__e.push(e.messag
 await click('[data-plan=eco82]', 2500); console.log('vidéo → max 82', await st(), await ev('location.search'));
 let p = await pt(0, 4.9, -3.6); await tap(p); console.log('mur droit, 1er, 3e travée (attendu 218)', await st());
 for (const v of ['chambre', 'bureau', 'eau', 'maquette']) { await click(`[data-view=${v}]`); console.log(v, await st()); }
-await click('#back'); await click('[data-plan=eco164]', 2500); await click('[data-cut="0"]', 2600); p = await pt(3, -0.1, 0); await tap(p); console.log('parking motos (attendu : reste dehors)', await st());
-p = await pt(9.9, 1.6, -24.8); await tap(p); console.log('coupe RDC, bloc droit (attendu B115)', await st());
+await click('#back'); await click('[data-plan=eco136]', 2500); await click('[data-cut="0"]', 2600); p = await pt(2.4, -0.1, 0); await tap(p); console.log('parking motos (attendu : reste dehors)', await st());
+p = await pt(8.4, 1.6, -22.5); await tap(p); console.log('coupe RDC, bloc droit (attendu B114 : travée 8 à droite)', await st());
 await click('#back'); await click('[data-plan=video]', 2500); p = await pt(-4.5, 9.4, -5.8); await tap(p); console.log('retour vidéo (attendu 302)', await st()); console.log('erreurs', await ev('JSON.stringify(__e)'));
 ch.kill(); process.exit(0);
