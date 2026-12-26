@@ -6,7 +6,7 @@ import { Batch, M4, rnd } from './kit.js';
 import { cyl, shrub, palm, moto, house } from './build.js';
 
 export const E = { H: 3, W: 2.65, D: 3.9, N: 17, Y0: 0.3, IN: 1.1, Z0: 3, F: 3 };
-const { H, W, D, N, Y0, IN, Z0, F: FLOORS } = E, REAR = Z0 - N * W, h = H - 0.15, WALK = 0.55, PARK = 5;
+const { H, W, D, N, Y0, IN, Z0, F: FLOORS } = E, REAR = Z0 - N * W, h = H - 0.15, PARK = 5;
 const C = { wall: '#ece5d6', base: '#6d6a64', trim: '#fbf8f0', door: '#1f6b57', dark: '#23292a', yellow: '#eab02c', roof: '#d9dcda' };
 
 // à quoi sert chaque travée : c'est la seule source du nombre de chambres
@@ -14,7 +14,7 @@ export const use = (f, r, i) => (r < 0 && i === 6) || (r > 0 && i === 14) ? 'sta
 const seq = [0, 1, 2].map((f) => [-1, 1].flatMap((r) => Array.from({ length: N }, (_, i) => [r, i]).filter(([a, i]) => use(f, a, i) === 'room')));
 export const ROOMS = seq.reduce((n, a) => n + a.length, 0);
 export const roomIndex = (f, r, i) => seq[f].findIndex(([a, b]) => a === r && b === i) + 1;
-export let MOTOS = 0;
+export let MOTOS = 0, AC = 0;
 
 /* ---------- mobilier : u = largeur, y = hauteur, v = profondeur depuis la coursive ---------- */
 function furnish(B, map, full) {
@@ -54,14 +54,16 @@ export function eco() {
     X('paint', -5, -0.12, zp, 5, Y0 - 0.03, REAR, C.base); X('paver', -IN, Y0 - 0.03, zp, IN, Y0, REAR, '#e8e2d6'); X('paver', -IN, -0.12, zp + 0.35, IN, 0.09, zp, '#e8e2d6');
     for (let f = 0; f < FLOORS; f++) {
       const y = Y0 + f * H, top = y + h;
-      if (f) { X('paver', -WALK, y - 0.05, Z0, WALK, y, REAR, '#e8e2d6'); X('paint', -WALK, y - 0.14, Z0, WALK, y - 0.05, REAR, C.trim); rail('x', Z0 - 0.04, -WALK, WALK, y); X('paint', -IN, y - 0.3, Z0 + 0.1, IN, y, Z0 - 0.02, C.yellow); }
+      if (f) { // couloir plein d'un mur à l'autre ; grilles métalliques au milieu, entre deux portes, pour le jour et l'air
+        for (const q of [-1, 1]) { X('paver', q * 0.4, y - 0.05, Z0, q * IN, y, REAR, '#e8e2d6'); X('paint', q * 0.4, y - 0.14, Z0, q * IN, y - 0.05, REAR, C.trim); }
+        let z = Z0; for (let i = 1; i <= N; i++) { const a = Z0 - i * W + 0.65, e = i === N ? REAR : a; X('paver', -0.4, y - 0.05, z, 0.4, y, e, '#e8e2d6'); X('paint', -0.4, y - 0.14, z, 0.4, y - 0.05, e, C.trim); if (i === N) break; for (let q = 0; q <= 26; q++) X('iron', -0.4, y - 0.035, a - q * 0.05, 0.4, y - 0.002, a - q * 0.05 - 0.012, '#7f8689', false); for (const x of [-0.39, -0.13, 0.13, 0.378]) X('iron', x, y - 0.035, a, x + 0.012, y - 0.004, a - 1.3, '#7f8689', false); z = a - 1.3; }
+        rail('x', Z0 - 0.04, -IN, IN, y); X('paint', -IN, y - 0.3, Z0 + 0.1, IN, y, Z0 - 0.02, C.yellow);
+      }
       for (const r of [-1, 1]) {
-        const open = [];
         for (let i = 0; i < N; i++) {
           const kind = use(f, r, i), flip = i % 2;
           const map = (u, q, v) => { if (flip) u = W - u; return [c + r * (IN + v), y + q, r > 0 ? Z0 - (i + 1) * W + u : Z0 - i * W - u]; };
           const b = (k, u0, y0, v0, u1, y1, v1, col, o) => B.box(k, ...map(u0, y0, v0), ...map(u1, y1, v1), col, o), t = 0.12, w = D - t;
-          const bridge = (u0, u1) => { const z = [map(u0, 0, 0)[2], map(u1, 0, 0)[2]].sort((a, q) => a - q); open.push(z); if (f) X('paver', r * WALK, y - 0.1, z[0], r * IN, y, z[1], '#e8e2d6'); };
           // plancher : percé au-dessus de l'escalier
           if (kind === 'stairs' && f) b('paint', 0, -0.15, 0, W, 0, 0.8, '#d4cec1');
           else if (kind !== 'park') { if (f) b('paint', 0, -0.15, 0, W, -0.03, D, C.trim); b('tile', 0, -0.03, 0, W, 0, D); }
@@ -69,7 +71,6 @@ export function eco() {
           if (kind === 'park') { if (i % 2 === 0) b('paint', flip ? 0 : 0, -0.42, 0, 0.2, h, 0.2, C.trim); continue; }
           b('paint', 0, 0, w, W, h, D, C.wall); b('paint', 0, 0, 0, 0.05, h, D, C.trim); b('paint', W - 0.05, 0, 0, W, h, D, C.trim);
           if (kind === 'room') {
-            bridge(1.62, 2.62);
             b('paint', 0, 0, 0, 0.2, h, t, C.wall); b('paint', 1.42, 0, 0, 1.68, h, t, C.wall); b('paint', 2.53, 0, 0, W, h, t, C.wall);
             b('paint', 0.2, 0, 0, 1.42, 0.95, t, C.wall); b('paint', 0.2, 2.1, 0, 1.42, 2.2, t, C.wall); b('paint', 0.2, 2.55, 0, 2.53, h, t, C.wall); b('paint', 1.68, 2.1, 0, 2.53, 2.2, t, C.wall);
             b('roster', 0.2, 2.2, 0.03, 1.42, 2.55, 0.08, '#ffffff', false); b('roster', 1.68, 2.2, 0.03, 2.53, 2.55, 0.08, '#ffffff', false);
@@ -78,14 +79,14 @@ export function eco() {
             b('gloss', 1.72, 0, 0.03, 2.49, 2.08, 0.08, C.door); b('gloss', 1.68, 0, -0.01, 1.73, 2.1, 0.13, C.trim); b('gloss', 2.48, 0, -0.01, 2.53, 2.1, 0.13, C.trim); b('metal', 1.8, 1, -0.02, 1.94, 1.03, 0.03, '#d8d8d8', false);
             furnish(B, map, false);
           } else if (kind === 'stairs') {
-            bridge(0.05, W - 0.05); const tr = 0.26, ri = H / 16;
+            const tr = 0.26, ri = H / 16;
             if (f < FLOORS - 1) {
               for (let q = 0; q < 7; q++) { const v = 0.8 + q * tr; b('paint', 0.06, Math.max(0, (q + 1) * ri - 0.3), v, 1.24, (q + 1) * ri, v + tr, q % 2 ? '#c9c3b6' : '#d4cec1'); const v2 = 2.62 - q * tr; b('paint', 1.4, (q + 9) * ri - 0.3, v2, 2.59, (q + 9) * ri, v2 - tr, q % 2 ? '#c9c3b6' : '#d4cec1'); b('iron', 1.27, (q + 1) * ri, v + 0.12, 1.29, (q + 1) * ri + 0.95, v + 0.14, C.dark, false); b('iron', 1.36, (q + 9) * ri, v2 - 0.14, 1.38, (q + 9) * ri + 0.95, v2 - 0.12, C.dark, false); }
               b('paint', 0.05, 8 * ri - 0.15, 2.62, W - 0.05, 8 * ri, w, '#d4cec1');
             }
             if (f) { b('iron', 0.06, 1, 0.8, 1.3, 1.05, 0.84, C.dark, false); if (f === FLOORS - 1) b('iron', 0.06, 0.5, 0.8, 1.3, 0.53, 0.83, C.dark, false); }
           } else {
-            bridge(1.3, 2.55); b('paint', 0, 0, 0, 1.25, 0.95, 0.1, C.yellow); b('paint', 0, 2.4, 0, W, h, 0.12, C.wall); b('lamp', 1.2, h - 0.03, 1.7, 1.5, h - 0.005, 2.1, '#ffffff', false);
+            b('paint', 0, 0, 0, 1.25, 0.95, 0.1, C.yellow); b('paint', 0, 2.4, 0, W, h, 0.12, C.wall); b('lamp', 1.2, h - 0.03, 1.7, 1.5, h - 0.005, 2.1, '#ffffff', false);
             if (kind === 'kitchen') {
               b('paint', 0.06, 0, 0.3, 0.62, 0.84, 3.76, C.trim); b('gloss', 0.05, 0.84, 0.28, 0.66, 0.88, 3.77, '#3e4446'); b('gloss', 0.05, 0.88, 0.3, 0.07, 1.5, 3.76, '#a9cdc6', false); b('pale', 0.06, 1.55, 0.6, 0.38, 2.1, 3.5);
               for (const v of [0.45, 2.95]) b('metal', 0.16, 0.885, v, 0.54, 0.9, v + 0.6, '#c8ccce', false);
@@ -97,13 +98,15 @@ export function eco() {
               for (const u of [1.5, 1.85, 2.2]) { b('iron', u, 2.1, 0.7, u + 0.012, 2.112, 3.6, '#d9d9d6', false); for (let q = 0; q < 4; q++) b('fabric', u, 1.45 + rnd() * 0.2, 0.8 + q * 0.7, u + 0.012, 2.1, 1.35 + q * 0.7, ['#f3f0e8', '#3f7fa6', '#c94f3d', '#e6bd4a'][(q + i) % 4], false); }
             }
           }
-          // gaine d'air de deux salles d'eau voisines : sort en toiture avec un extracteur à vent
-          if (f === FLOORS - 1 && kind === 'room' && flip) { const m = map(W, h + 0.75, 3.5); B.geo('metal', cyl(0.16, 0.9, 16), M4(m[0], m[1], m[2]), '#b9bdc0'); B.geo('metal', new THREE.SphereGeometry(0.25, 14, 10), M4(m[0], m[1] + 0.55, m[2]), '#d3d6d8'); }
+          // en toiture : évent de la gaine commune et moteurs de clim, un par chambre de la travée (rien ne souffle dans le couloir)
+          if (f === FLOORS - 1 && kind === 'room') {
+            if (flip) { const m = map(W, h + 0.45, 3.68); B.geo('paint', cyl(0.07, 0.7, 12), M4(...m), '#f4f4f0'); B.geo('paint', cyl(0.11, 0.05, 12), M4(m[0], m[1] + 0.38, m[2]), '#f4f4f0'); }
+            const n = [0, 1, 2].filter((q) => use(q, r, i) === 'room').length; AC += s < 0 ? n : 0;
+            for (let q = 0; q < n; q++) { const z = Z0 - (i + 0.5) * W + (q - (n - 1) / 2) * 0.8, x = r * 4.05, yy = top + 0.42; X('gloss', x - 0.13, yy, z - 0.34, x + 0.13, yy + 0.48, z + 0.34, '#eef0ef'); B.geo('iron', cyl(0.18, 0.02, 18), M4(c + x - r * 0.135, yy + 0.24, z + 0.06, 0, 0, Math.PI / 2), '#3a3f43'); X('iron', x - 0.12, yy - 0.2, z - 0.3, x + 0.12, yy, z - 0.27, C.dark, false); X('iron', x - 0.12, yy - 0.2, z + 0.27, x + 0.12, yy, z + 0.3, C.dark, false); }
+          }
         }
-        // garde-corps de la coursive, ouverts devant chaque pont
-        if (f) { open.sort((a, q) => q[1] - a[1]); let z = Z0; const m = []; for (const o of open) { if (m.length && Math.abs(m[m.length - 1][0] - o[1]) < 0.15) m[m.length - 1][0] = o[0]; else m.push([...o]); } for (const [lo, hi] of m) { rail('z', r * WALK, z, hi, y); for (const q of [lo + 0.02, hi - 0.02]) rail('x', q, r * WALK, r * IN, y); z = lo; } rail('z', r * WALK, z, REAR, y); }
         // pignon sur rue : enduit, claustra, bandeau
-        if (f) { const a = r * IN, e = r * 5; X('paint', a, y - 0.15, Z0, e, top + 0.15, Z0 + 0.1, f === 1 ? C.yellow : C.wall); X('paint', a, y - 0.3, Z0, e, y, Z0 + 0.16, C.trim); X('roster', r * 1.75, y + 0.95, Z0 + 0.11, r * 2.95, y + 2.15, Z0 + 0.13, '#ffffff', false); X('paint', r * 3.5, y, Z0 + 0.1, r * 3.62, top, Z0 + 0.2, C.trim, false); X('paint', r * 4.2, y, Z0 + 0.1, r * 4.32, top, Z0 + 0.2, C.trim, false); }
+        if (f) { const a = r * IN, e = r * 5; X('paint', a, y - 0.15, Z0, e, top + 0.15, Z0 + 0.1, f === 1 ? C.yellow : C.wall); X('paint', a, y - 0.3, Z0, e, y, Z0 + 0.16, C.trim); X('roster', r * 1.75, y + 0.95, Z0 + 0.11, r * 2.95, y + 2.15, Z0 + 0.13, '#ffffff', false); }
         else { X('paint', r * IN, Y0, zp, r * 5, top, zp + 0.1, C.wall); X('paint', r * 5, -0.12, Z0, r * 4.88, top, zp, C.wall); for (const z of [Z0 - 0.02, zp + 0.3]) X('paint', r * IN, -0.12, z, r * (IN + 0.22), top, z - 0.22, C.trim); X('paint', r * 4.78, -0.12, Z0 - 0.02, r * 5, top, Z0 - 0.24, C.trim); }
       }
       if (!f) { X('paint', -5, top, Z0, -IN, top + 0.12, zp, C.trim); X('paint', IN, top, Z0, 5, top + 0.12, zp, C.trim); for (const z of [1, -3, -7]) for (const x of [-3, 3]) X('lamp', x - 0.3, top - 0.03, z, x + 0.3, top, z + 0.12, '#ffffff', false); }
@@ -176,6 +179,7 @@ export function ecoRoom() {
   // ventilateur, attente de climatisation au-dessus de la porte, patères, tapis
   const fan = P(1.62, 2.55, 1.45); B.geo('iron', cyl(0.018, 0.3, 8), M4(fan[0], fan[1] + 0.16, fan[2]), C.dark); B.geo('gloss', cyl(0.1, 0.1, 20), M4(...fan), C.dark); for (let i = 0; i < 4; i++) { const g = new THREE.BoxGeometry(0.42, 0.012, 0.12); g.translate(0.3, 0, 0); g.rotateX(0.16); B.geo('pale', g, M4(...fan, 0, 0.4 + (i * Math.PI) / 2), '#ffffff'); }
   for (let i = 0; i < 4; i++) b('metal', 2.55, 1.6, 0.6 + i * 0.12, 2.595, 1.66, 0.62 + i * 0.12, '#77797b'); b('fabric', 2.54, 0.9, 0.62, 2.59, 1.6, 0.9, '#c94f3d');
+  B.geo('gloss', new RoundedBoxGeometry(0.2, 0.27, 0.72, 4, 0.04), M4(...P(2.5, 2.62, 2.35)), '#fbfbf9'); b('iron', 2.4, 2.5, 2.03, 2.44, 2.515, 2.67, '#8b9194'); b('gloss', 2.53, 2.66, 2.7, 2.6, 2.72, 3.78, '#f4f3ee', false);
   b('fabric', 1.35, 0, 0.6, 2.35, 0.012, 1.6, '#d6a35a'); for (let i = 0; i < 4; i++) b('fabric', 1.35, 0.012, 0.68 + i * 0.25, 2.35, 0.014, 0.75 + i * 0.25, '#1f6b57', false);
   b('lamp', 1.3, q - 0.03, 0.8, 1.56, q - 0.003, 1.05, '#ffffff', false); b('lamp', 0.55, 2.6, 2.7, 0.77, 2.63, 2.9, '#ffffff', false);
   return B;

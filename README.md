@@ -12,11 +12,16 @@ Langues : français et indonésien (table `TX` dans `src/main.js`), bouton FR / 
 ## Version « maximum de chambres » pour Pekanbaru (`src/eco.js`, `?plan=eco82` ou `?plan=eco164`)
 
 Remplace l'ancienne version éco de 28 / 56 chambres (commit 47ea995) ; les liens `eco28` et `eco56` ouvrent la nouvelle.
-Un bloc = 10 × 50 m, 3 niveaux, deux rangées de 17 travées de 2,65 m, chambres de 3,9 m de profondeur, coursive centrale de 1,1 m et deux vides de 0,55 m.
+Un bloc = 10 × 50 m, 3 niveaux, deux rangées de 17 travées de 2,65 m, chambres de 3,9 m de profondeur, couloir central plein de 2,2 m avec grilles métalliques entre les portes (pas de rambarde intérieure ; coût équivalent aux vides avec rambardes).
 102 travées - 2 escaliers × 3 - 3 cuisines - 1 buanderie - 10 travées de motos = 82 chambres (fonction `use`). 67 places de moto.
 Chambre : 2,55 × 3,66 m dans œuvre, moins la gaine d'air = environ 9 m², salle d'eau comprise.
-Estimation (décembre 2026), hors terrain, mobilier et clim, même méthode que pour la vidéo (9,4 miliar, 131 jt par chambre) :
-- surface comptée par bloc : étages 2 × 376 m² + rez-de-chaussée 317 m² (coursives et parking à 50 %) = 1 069 m²
-- × 4,5 jt/m² + 8 % de réseaux et clôture = 5,2 miliar, soit 63 jt par chambre ; probablement sous-estimé, car il y a une salle d'eau tous les 9 m²
-- loyers relevés sur Mamikos : sans clim 550 à 750 rb ; avec clim surtout 0,9 à 1,8 jt
-- non trouvé : emprise au sol maximale (KDB), recul (GSB) et nombre de niveaux autorisés à l'adresse du terrain
+Moteurs de clim en toiture, tuyaux dans les gaines : 82 moteurs dans un couloir fermé le rendraient invivable.
+
+Estimation (décembre 2026) par bloc de 10 × 50 m :
+- 1 068 m² comptés (couloirs et parking à 50 %) × 4,75 jt/m² (3 niveaux, finition économique 4,5 à 5,0 : ragakakaryapersada.com) + 8 % de réseaux et clôture, + couloir élargi = 5,65 miliar, soit 69 jt par chambre
+- mobilier 3 jt (hypothèse) et clim 5 jt par chambre, pose et tuyaux compris (unité posée 3,25 à 4,7 jt) ; terrain 3 jt/m² (Tampan 2,5 à 5 jt, tenayan.com)
+- loyers prudents : 1 jt avec clim, 600 rb sans ; 85 % loué ; 25 % de charges (15 à 30 % relevés) ; électricité payée par le locataire
+- rendement net avec clim : 8,0 % terrain compris, 9,9 % hors terrain ; sans clim 5,1 % et 6,4 % ; à 70 % loué, 6,6 % et 8,2 %
+- 2 niveaux, 51 chambres, clim : 7,3 % terrain compris, 10,1 % hors terrain
+- impôt non compté : 0,5 % du chiffre d'affaires au-delà de 500 jt pour un particulier (opini.kemenkeu.go.id)
+- emprise au sol : l'arrêté municipal 2/2014 définit le KDB mais ne donne pas de pourcentage ; à demander pour la parcelle
