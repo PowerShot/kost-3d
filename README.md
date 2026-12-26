@@ -39,3 +39,9 @@ Le plan « 164 » n'a plus de bouton ; le lien `?plan=eco164` marche encore.
 
 Laverie en libre-service dans la buanderie de la moitié A (aucune chambre perdue), séchoir à linge en B, 2 locaux et 1 point d'eau potable côté rue (`shopAt`). Parking ramené de 98 à 74 motos.
 Gains nets estimés : laverie 5,3 jt/mois (dont une bonne moitié du quartier, 2,5 sans), locaux 0,9 jt chacun, eau 1,5 jt ; mise 277 jt. Rendement 10,6 % (10,4 % si seuls les locataires utilisent la laverie, 8,7 % à 70 % loué) ; moitié A seule 10,3 %.
+
+## Petit départ (`?plan=eco21`)
+
+Gabarit `c` : terrain 14 × 33 m (annonce Binawidya, 275 jt), 2 niveaux, 21 studios de 3 × 4,5 m avec salle d'eau et coin cuisine, laverie côté rue, 18 motos, pas de cuisine commune. L'arrière reste libre pour 3 travées de plus (12 studios).
+Travaux 1,73 miliar (360 m² comptés × 4,45 jt × 1,08), équipement 12 jt par studio, total 2,26 miliar hors machines de laverie. Loyer 1,2 jt (3 fiches avec cuisine privée : 0,85 à 1,25 jt), 85 % loué, 25 % de charges : 8,5 % net, 7,0 % à 70 % loué, 9,3 % avec travaux à 4 jt/m². Même nombre en chambres de 3 × 3,3 m sans cuisine à 1,1 jt : 1,75 miliar, 10,1 %.
+Laverie à 2 colonnes (106 jt) : 0,3 jt/mois avec les seuls locataires, environ 2 jt avec 150 lessives du quartier.
