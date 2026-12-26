@@ -25,3 +25,6 @@ Estimation (décembre 2026) par bloc de 10 × 50 m :
 - 2 niveaux, 51 chambres, clim : 7,3 % terrain compris, 10,1 % hors terrain
 - impôt non compté : 0,5 % du chiffre d'affaires au-delà de 500 jt pour un particulier (opini.kemenkeu.go.id)
 - emprise au sol : l'arrêté municipal 2/2014 définit le KDB mais ne donne pas de pourcentage ; à demander pour la parcelle
+
+Relevé d'annonces du 26/12/2026 (prix demandés) : terrains de 400 à 900 m² à Tampan / Panam / Binawidya, 16 annonces, médiane 1.16 jt/m² ; loyers avec clim et salle d'eau, chambres de 12 m² ou moins, Tampan et Bukit Raya, 13 fiches Mamikos, médiane 1.10 jt.
+Avec ces médianes : rendement net 10,0 % terrain compris (8,2 % à 70 % loué), affiché dans la maquette ; frais d'achat du terrain non comptés.
